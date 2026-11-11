@@ -20,3 +20,4 @@ from . import test_report_product_uom
 from . import test_product_pricelist
 from . import test_new_split_button
 from . import test_sale_order_address_tracking
+from . import test_report_product_image
