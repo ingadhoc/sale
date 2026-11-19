@@ -29,6 +29,9 @@ Sale Order Type Ux
 * When the order type invoices in another company, the invoice gets the fiscal position
   of that company and its taxes, instead of keeping the ones of the company that sells.
   Unless the order type already has a fiscal position, which is kept as it is.
+* When the invoice company of the type is not active in the company selector, the form
+  shows a warning next to the invoice journal: its journals cannot be loaded until that
+  company is activated.
 * Integration between Portal and Sale Order Type module:
 
  - New access record to sale type model for portal users
