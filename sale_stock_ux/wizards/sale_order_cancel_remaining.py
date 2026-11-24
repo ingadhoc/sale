@@ -19,6 +19,6 @@ class TaskStopRunningTimersConfirmation(models.TransientModel):
         self.lost_qty_enabled = self.env.user.has_group("sale_ux.group_lost_qty")
 
     def action_confirm(self):
-        self.sale_order_line_ids.filtered(lambda x: x.delivery_status == "to deliver").with_context(
-            cancel_from_order=True, cancel_lost_reason_id=self.lost_reason_id.id
-        ).button_cancel_remaining()
+        self.sale_order_line_ids.filtered(
+            lambda x: x.delivery_status == "to deliver" and x.product_id.type != "service"
+        ).with_context(cancel_from_order=True, cancel_lost_reason_id=self.lost_reason_id.id).button_cancel_remaining()
