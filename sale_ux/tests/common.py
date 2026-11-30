@@ -3,6 +3,13 @@ from odoo.addons.base.tests.common import DISABLED_MAIL_CREATE_CONTEXT
 from odoo.tests.common import TransactionCase
 
 
+def disable_exception_rules(env):
+    """A base with sale_exception installed refuses to confirm an order that trips one of its
+    rules, and does it silently: the order stays a quotation. These tests need it confirmed."""
+    if "exception.rule" in env:
+        env["exception.rule"].sudo().search([("active", "=", True)]).active = False
+
+
 class SaleUxCommon(TransactionCase):
     @classmethod
     def setUpClass(cls):
@@ -144,40 +151,65 @@ class ProductUomPriceCommon(TransactionCase):
         cls.uom_box_15 = cls.env["uom.uom"].create(
             {"name": "Box 15 kg", "relative_factor": 15.0, "relative_uom_id": cls.uom_kg.id}
         )
+        # A packaging that does not divide a price into whole cents, as the ones of a customer
+        # buying welding consumables by the drum
+        cls.uom_box_13_6 = cls.env["uom.uom"].create(
+            {"name": "Box 13.6 kg", "relative_factor": 13.6, "relative_uom_id": cls.uom_kg.id}
+        )
         cls.product_kg = cls.env["product.product"].create(
             {
                 "name": "Welding wire",
                 "type": "consu",
                 "list_price": 7.27,
                 "uom_id": cls.uom_kg.id,
-                "uom_ids": [Command.set([cls.uom_box_20.id, cls.uom_box_15.id])],
+                "uom_ids": [Command.set([cls.uom_box_20.id, cls.uom_box_15.id, cls.uom_box_13_6.id])],
                 "taxes_id": [Command.clear()],
             }
         )
         # An explicit language, activated here in case the base only has another one installed:
         # the report renders with the language of the customer, and without a known one the
         # decimal separator of the base decides whether a price reads 7.27 or 7,27
+        disable_exception_rules(cls.env)
         cls.env["res.lang"]._activate_lang("en_US")
         cls.partner = cls.env["res.partner"].create({"name": "Product UoM Price Customer", "lang": "en_US"})
 
     @classmethod
-    def _create_order(cls, uom, qty, price_unit, discount=0.0):
+    def _add_pricelist_rule(cls, price_round):
+        """A rule that rounds the price, which is the usual way of keeping a price list on whole
+        cents. The rounding lands on the price of the packaging, which is the unit of the line.
+
+        A discount of zero: 20 split the "formula" rule of 19 into "discount" and "markup", and
+        rounding is what this rule is for.
+        """
+        return cls.env["product.pricelist.item"].create(
+            {
+                "pricelist_id": cls.pricelist.id,
+                "product_tmpl_id": cls.product_kg.product_tmpl_id.id,
+                "product_id": cls.product_kg.id,
+                "compute_price": "discount",
+                "price_discount": 0.0,
+                "base": "list_price",
+                "price_round": price_round,
+            }
+        )
+
+    @classmethod
+    def _create_order(cls, uom, qty, price_unit=None, discount=0.0):
+        """`price_unit` of None leaves the price to the pricelist."""
+        line_vals = {
+            "product_id": cls.product_kg.id,
+            "product_uom_id": uom.id,
+            "product_uom_qty": qty,
+            "discount": discount,
+            "tax_ids": [Command.clear()],
+        }
+        if price_unit is not None:
+            line_vals["price_unit"] = price_unit
         return cls.env["sale.order"].create(
             {
                 "partner_id": cls.partner.id,
                 "company_id": cls.company.id,
                 "pricelist_id": cls.pricelist.id,
-                "order_line": [
-                    Command.create(
-                        {
-                            "product_id": cls.product_kg.id,
-                            "product_uom_id": uom.id,
-                            "product_uom_qty": qty,
-                            "price_unit": price_unit,
-                            "discount": discount,
-                            "tax_ids": [Command.clear()],
-                        }
-                    )
-                ],
+                "order_line": [Command.create(line_vals)],
             }
         )
