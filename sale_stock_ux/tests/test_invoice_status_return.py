@@ -94,6 +94,7 @@ class TestInvoiceStatusReturn(AccountTestInvoicingCommon):
         # Emitimos la nota de crédito -> no queda nada por facturar.
         self._invoice(order)
         self.assertEqual(line.invoice_status, "no", "Devolución total facturada debe quedar 'no' (nada que facturar)")
+        self.assertEqual(order.invoice_status, "no", "Si todo se devolvió, la OV queda 'no'")
 
     def test_partial_return_stays_invoiced(self):
         """Devolución parcial: tras la nota de crédito sigue "invoiced"."""
@@ -117,6 +118,69 @@ class TestInvoiceStatusReturn(AccountTestInvoicingCommon):
         self._validate(order.picking_ids)
         self._invoice(order)
         self.assertEqual(line.invoice_status, "invoiced")
+
+    def test_fully_returned_line_ignored_in_order_status(self):
+        """La OV se calcula sin las líneas devueltas enteras (ticket 134258).
+
+        La línea devuelta entera queda "no"; la OV toma el estado del resto:
+        resto facturado -> "invoiced" (sin saldo pendiente), resto en venta
+        adicional -> "upselling", resto en "no" (servicio sin entregar) -> "no".
+        """
+        accounts = {
+            "property_account_income_id": self.company_data["default_account_revenue"].id,
+            "property_account_expense_id": self.company_data["default_account_expense"].id,
+        }
+        storable = self.env["product.product"].create(
+            {"name": "Test almacenable 2", "is_storable": True, "invoice_policy": "order", **accounts}
+        )
+        service = self.env["product.product"].create(
+            {
+                "name": "Test servicio",
+                "type": "service",
+                "invoice_policy": "delivery",
+                "service_type": "manual",
+                **accounts,
+            }
+        )
+        for other, extra_qty, expected in [
+            (storable, 0.0, "invoiced"),
+            (storable, 1.0, "upselling"),
+            (service, 0.0, "no"),
+        ]:
+            with self.subTest(expected=expected):
+                order = self.env["sale.order"].create(
+                    {
+                        "partner_id": self.partner.id,
+                        "warehouse_id": self.warehouse.id,
+                        "order_line": [
+                            (0, 0, {"product_id": product.id, "product_uom_qty": 1.0, "price_unit": 100.0})
+                            for product in (self.product, other)
+                        ],
+                    }
+                )
+                order.action_confirm()
+                delivery = order.picking_ids
+                # Entregar de más la otra línea la deja en venta adicional.
+                delivery.move_ids.filtered(lambda m: m.product_id == other).product_uom_qty += extra_qty
+                self._validate(delivery)
+                self._invoice(order)
+
+                wizard = (
+                    self.env["stock.return.picking"]
+                    .with_context(active_id=delivery.id, active_ids=delivery.ids, active_model="stock.picking")
+                    .create({})
+                )
+                for return_line in wizard.product_return_moves:
+                    return_line.to_refund = True
+                    return_line.quantity = 1.0 if return_line.product_id == self.product else 0.0
+                self._validate(self.env["stock.picking"].browse(wizard.action_create_returns()["res_id"]))
+                self._invoice(order)
+
+                returned_line = order.order_line.filtered(lambda line: line.product_id == self.product)
+                self.assertEqual(returned_line.invoice_status, "no")
+                self.assertEqual(order.invoice_status, expected)
+                if expected == "invoiced":
+                    self.assertAlmostEqual(order.amount_uninvoiced, 0.0, places=2)
 
     def test_partial_return_leaves_no_amount_to_invoice(self):
         """Devolución parcial: tras la nota de crédito no queda saldo pendiente."""
