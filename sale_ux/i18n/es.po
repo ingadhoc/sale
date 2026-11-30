@@ -1049,15 +1049,17 @@ msgstr "o"
 #: model:ir.model.fields,help:sale_ux.field_res_config_settings__report_in_product_uom
 msgid ""
 "On the quotation PDF and the online quotation, lines sold in another unit "
-"(e.g. a packaging) show quantity and unit price in the product unit."
-msgstr "En el PDF del presupuesto y en el presupuesto online, las líneas vendidas en otra unidad (por ejemplo, un envase) muestran la cantidad y el precio unitario en la unidad del producto."
+"(e.g. a packaging) show quantity and unit price in the product unit, and "
+"their invoices are issued in that unit."
+msgstr "En el PDF del presupuesto y en el presupuesto online, las líneas vendidas en otra unidad (por ejemplo, un envase) muestran la cantidad y el precio unitario en la unidad del producto, y sus facturas se emiten en esa unidad."
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
 msgid ""
-"On the quotation PDF and the online quotation, show quantity and unit price "
-"of lines sold in another unit (e.g. a packaging) in the product unit."
-msgstr "En el PDF del presupuesto y en el presupuesto online, mostrar la cantidad y el precio unitario de las líneas vendidas en otra unidad (por ejemplo, un envase) en la unidad del producto."
+"Show quantity and unit price of lines sold in another unit (e.g. a "
+"packaging) in the product unit: on the quotation PDF, on the online "
+"quotation, and on the invoices of those lines."
+msgstr "Mostrar la cantidad y el precio unitario de las líneas vendidas en otra unidad (por ejemplo, un envase) en la unidad del producto: en el PDF del presupuesto, en el presupuesto online y en las facturas de esas líneas."
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__price_unit_product_uom_editable
@@ -1071,8 +1073,8 @@ msgstr "Precio unid. prod."
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__report_in_product_uom
-msgid "Show Product Unit on Quotations"
-msgstr "Mostrar la unidad del producto en los presupuestos"
+msgid "Show Product Unit on Quotations & Invoices"
+msgstr "Mostrar la unidad del producto en los presupuestos y las facturas"
 
 #. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_sale_order_line__price_unit_product_uom
