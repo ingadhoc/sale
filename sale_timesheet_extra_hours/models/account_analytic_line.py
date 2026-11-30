@@ -36,7 +36,18 @@ class AccountAnalyticLine(models.Model):
 
     def _hourly_cost(self):
         self.ensure_one()
-        if self.project_id.pricing_type == "fixed_rate":
+        mapping_entry = self.project_id.pricing_type == "employee_rate" and self._get_employee_mapping_entry()
+        if mapping_entry:
+            if self.extra_hour:
+                if self.extra_hour_type == "day":
+                    self.cost = mapping_entry.cost_day_extra_hour
+                else:
+                    self.cost = mapping_entry.cost_night_extra_hour
+            else:
+                self.cost = mapping_entry.cost or 0.0
+            return self.cost
+        if self.project_id.pricing_type in ("fixed_rate", "employee_rate"):
+            # Employee costs, also when the employee has no line in the project map.
             if self.extra_hour:
                 if self.extra_hour_type == "day":
                     self.cost = self.employee_id.day_extra_hour_cost
@@ -45,15 +56,11 @@ class AccountAnalyticLine(models.Model):
             else:
                 self.cost = self.employee_id.hourly_cost or 0.0
             return self.cost
-        if self.project_id.pricing_type == "employee_rate":
-            mapping_entry = self._get_employee_mapping_entry()
-            if mapping_entry:
-                if self.extra_hour:
-                    if self.extra_hour_type == "day":
-                        self.cost = mapping_entry.cost_day_extra_hour
-                    else:
-                        self.cost = mapping_entry.cost_night_extra_hour
-                else:
-                    self.cost = mapping_entry.cost or 0.0
-            return self.cost
         return super()._hourly_cost()
+
+    def _get_employee_mapping_entry(self):
+        """Map line of the timesheet employee, not of the user who logs the hour."""
+        self.ensure_one()
+        if not self.employee_id:
+            return super()._get_employee_mapping_entry()
+        return self.project_id.sale_line_employee_ids.filtered(lambda m: m.employee_id == self.employee_id)[:1]

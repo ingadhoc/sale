@@ -61,10 +61,10 @@ class TestExtraHourCost(TransactionCase):
             }
         )
 
-    def _timesheet(self, project, **values):
+    def _timesheet(self, project, user=None, **values):
         return (
             self.env["account.analytic.line"]
-            .with_user(self.user)
+            .with_user(user or self.user)
             .create(
                 {
                     "name": "Work",
@@ -115,6 +115,48 @@ class TestExtraHourCost(TransactionCase):
             ("regular hour", {}, 110.0),
             ("extra hour by day", {"extra_hour": True, "extra_hour_type": "day"}, 130.0),
             ("extra hour by night", {"extra_hour": True, "extra_hour_type": "night"}, 160.0),
+        ]
+        for label, values, expected_cost in cases:
+            with self.subTest(label):
+                timesheet = self._timesheet(project, **values)
+                self.assertEqual(timesheet.cost, expected_cost)
+                self.assertEqual(timesheet.amount, -2.0 * expected_cost)
+
+    def test_employee_rate_cost_when_another_user_logs_the_hour(self):
+        """Given an employee rate project with a map line for the employee, when
+        a manager logs the hour for that employee, then the cost is still the
+        one in the employee map line.
+        """
+        manager = self.env["res.users"].create(
+            {
+                "name": "Timesheet Manager",
+                "login": "extra_hours_manager",
+                "group_ids": [
+                    fields.Command.set(
+                        [
+                            self.env.ref("base.group_user").id,
+                            self.env.ref("project.group_project_manager").id,
+                            self.env.ref("hr_timesheet.group_timesheet_manager").id,
+                        ]
+                    )
+                ],
+            }
+        )
+        project = self._project({"employee_id": self.employee.id, "sale_line_id": self.sale_line.id, "cost": 110.0})
+        timesheet = self._timesheet(project, user=manager)
+        self.assertEqual(timesheet.cost, 110.0)
+        self.assertEqual(timesheet.amount, -220.0)
+
+    def test_employee_rate_falls_back_to_the_employee_cost(self):
+        """Given an employee rate project whose map has no line for the employee,
+        when the employee logs an hour, then the cost is the hourly cost of the
+        employee and not 0.
+        """
+        other = self.env["hr.employee"].create({"name": "Other Employee", "hourly_cost": 80.0})
+        project = self._project({"employee_id": other.id, "sale_line_id": self.sale_line.id, "cost": 90.0})
+        cases = [
+            ("regular hour", {}, 100.0),
+            ("extra hour by day", {"extra_hour": True, "extra_hour_type": "day"}, 120.0),
         ]
         for label, values, expected_cost in cases:
             with self.subTest(label):
