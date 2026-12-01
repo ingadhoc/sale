@@ -16,6 +16,8 @@ class SaleOrderLine(models.Model):
         # order from being saved. Create as superuser and hand the records back in the user env,
         # so the fields stay hidden for them.
         if self.env.user.has_group("portal_sale_distributor.group_portal_backend_distributor"):
+            order_ids = {vals["order_id"] for vals in vals_list if vals.get("order_id")}
+            self.env["sale.order"].browse(order_ids).check_access("write")
             distributor_self = self.sudo().with_context(portal_distributor_line_create=True)
             return super(SaleOrderLine, distributor_self).create(vals_list).with_env(self.env)
         return super().create(vals_list)
