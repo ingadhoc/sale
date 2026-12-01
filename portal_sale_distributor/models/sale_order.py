@@ -15,6 +15,8 @@ class SaleOrder(models.Model):
     )
 
     def action_confirm_distributor(self):
+        # the confirmation runs as superuser below: make sure the caller can write the orders
+        self.check_access("write")
         if self.detect_exceptions() != []:
             self.sudo().message_post(
                 body=_(
@@ -106,5 +108,6 @@ class SaleOrder(models.Model):
         return key + (self.env.user.has_group("portal_sale_distributor.group_portal_backend_distributor"),)
 
     def action_update_prices(self):
+        self.check_access("write")
         self = self.sudo()
         super().action_update_prices()
