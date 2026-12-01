@@ -1,7 +1,11 @@
+import logging
+
 from odoo import models
 from odoo.exceptions import ValidationError
 from odoo.http import request
 from odoo.tools import config
+
+_logger = logging.getLogger(__name__)
 
 
 class SaleOrder(models.Model):
@@ -33,8 +37,12 @@ class SaleOrder(models.Model):
         if self._called_from_confirm_button() or config["test_enable"]:
             self._write_exception_ids(exception_map)
             return
-        with self.env.registry.cursor() as cr:
-            self.with_env(self.env(cr=cr))._write_exception_ids(exception_map)
+        # Failing to write them must not replace the error the caller is due.
+        try:
+            with self.env.registry.cursor() as cr:
+                self.with_env(self.env(cr=cr))._write_exception_ids(exception_map)
+        except Exception:
+            _logger.warning("Could not write the exceptions back", exc_info=True)
 
     def _write_exception_ids(self, exception_map):
         # Orders created in the transaction we just rolled back are gone.
