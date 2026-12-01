@@ -15,6 +15,9 @@ class SaleOrder(models.Model):
     )
 
     def action_confirm_distributor(self):
+        # the confirmation runs as superuser below: make sure the caller can write the orders
+        self.check_access_rights('write')
+        self.check_access_rule('write')
         if self.detect_exceptions() != []:
             self.sudo().message_post(
             body=_("El pedido no puede ser confirmado por %s porque contiene excepciones, debe ser revisado por un administrador") % self.env.user.name,
@@ -85,5 +88,7 @@ class SaleOrder(models.Model):
         return arch, view
 
     def action_update_prices(self):
+        self.check_access_rights('write')
+        self.check_access_rule('write')
         self = self.sudo()
         super().action_update_prices()
