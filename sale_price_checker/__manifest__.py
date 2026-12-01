@@ -34,6 +34,7 @@
     "data": [
         "views/res_config_settings_views.xml",
         "views/product_template_views.xml",
+        "views/product_pricelist_views.xml",
         "views/price_checker_templates.xml",
     ],
     "assets": {
