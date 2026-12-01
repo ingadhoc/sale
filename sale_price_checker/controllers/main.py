@@ -49,6 +49,9 @@ class PriceCheckerController(http.Controller):
                         ("id", "=", pricelist_id),
                         ("active", "=", True),
                         ("company_id", "in", (False, company.id)),
+                        "|",
+                        ("show_in_price_checker", "=", True),
+                        ("id", "=", company.price_checker_pricelist_id.id),
                     ],
                     limit=1,
                 )

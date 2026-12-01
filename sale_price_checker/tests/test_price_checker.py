@@ -41,10 +41,13 @@ class TestPriceChecker(AccountTestInvoicingHttpCommon):
             }
         )
 
-    def _lookup(self, barcode="PRICECHECKER01"):
+    def _lookup(self, barcode="PRICECHECKER01", pricelist_id=None):
+        params = {"barcode": barcode}
+        if pricelist_id:
+            params["pricelist_id"] = pricelist_id
         response = self.url_open(
             f"/price-checker/{self.company.id}/lookup",
-            data=json.dumps({"jsonrpc": "2.0", "method": "call", "params": {"barcode": barcode}}),
+            data=json.dumps({"jsonrpc": "2.0", "method": "call", "params": params}),
             headers={"Content-Type": "application/json"},
         )
         return response.json()["result"]
@@ -70,12 +73,12 @@ class TestPriceChecker(AccountTestInvoicingHttpCommon):
         self.assertEqual(result["price"], self._formatted(12100.0))
         self.assertFalse(result["price_untaxed"])
 
-    def test_pricelist_with_tax_included(self):
+    def _create_pricelist(self):
         self.env.ref("base.group_user").sudo().write(
             {"implied_ids": [(4, self.env.ref("product.group_product_pricelist").id)]}
         )
         self.env.transaction.invalidate_ormcache("groups")
-        pricelist = self.env["product.pricelist"].create(
+        return self.env["product.pricelist"].create(
             {
                 "name": "Price Checker 10% off",
                 "company_id": self.company.id,
@@ -93,7 +96,17 @@ class TestPriceChecker(AccountTestInvoicingHttpCommon):
                 ],
             }
         )
+
+    def test_pricelist_with_tax_included(self):
+        pricelist = self._create_pricelist()
         self.company.price_checker_pricelist_id = pricelist
         result = self._lookup()
         self.assertEqual(result["price"], self._formatted(10890.0))
         self.assertEqual(result["price_untaxed"], self._formatted(9000.0))
+
+    def test_pricelist_override_requires_flag(self):
+        pricelist = self._create_pricelist()
+        self.assertFalse(self._lookup(pricelist_id=pricelist.id)["found"])
+        pricelist.show_in_price_checker = True
+        result = self._lookup(pricelist_id=pricelist.id)
+        self.assertEqual(result["price"], self._formatted(10890.0))
