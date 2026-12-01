@@ -19,7 +19,7 @@
 ##############################################################################
 {
     "name": "Sale Product Pack Product UX",
-    "version": "18.0.1.0.0",
+    "version": "19.0.1.0.0",
     "category": "Sales",
     "sequence": 14,
     "summary": "Show the whole pack price on the product catalog opened from an order",
