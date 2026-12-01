@@ -19,7 +19,7 @@
 ##############################################################################
 {
     "name": "Sale Price Checker",
-    "version": "19.0.1.2.0",
+    "version": "19.0.1.3.0",
     "category": "Sales",
     "sequence": 14,
     "summary": "Public web price checker by barcode for in-store kiosks",
@@ -34,6 +34,7 @@
     "data": [
         "views/res_config_settings_views.xml",
         "views/product_template_views.xml",
+        "views/product_pricelist_views.xml",
         "views/price_checker_templates.xml",
     ],
     "assets": {
