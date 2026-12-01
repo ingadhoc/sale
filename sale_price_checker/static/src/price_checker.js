@@ -19,7 +19,7 @@ class PriceChecker extends Component {
         });
         this.resetTimer = null;
         this.companyId = window.priceCheckerConfig.companyId;
-        this.pricelistId = window.priceCheckerConfig.pricelistId;
+        this.token = window.priceCheckerConfig.token;
 
         const barcode = useService("barcode");
         useExternalListener(barcode.bus, "barcode_scanned", (ev) => {
@@ -65,10 +65,7 @@ class PriceChecker extends Component {
         this.state.mode = "loading";
         this.state.lastBarcode = barcode;
         try {
-            const params = { barcode };
-            if (this.pricelistId) {
-                params.pricelist_id = this.pricelistId;
-            }
+            const params = { barcode, token: this.token };
             const response = await fetch(`/price-checker/${this.companyId}/lookup`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -80,6 +77,11 @@ class PriceChecker extends Component {
             });
             const data = await response.json();
             const result = data.result || { found: false };
+            if (result.invalid_token) {
+                // the page token expired: reload to get a fresh one
+                window.location.reload();
+                return;
+            }
             if (result.found) {
                 this.state.product = result;
                 this.state.mode = "showing";

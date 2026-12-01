@@ -52,6 +52,11 @@ configured pricelist and pricelists with *Show in Price Checker* checked. Any
 invalid id, archived company / pricelist, pricelist that doesn't belong to the
 company or that is not enabled for the checker returns **404**.
 
+The page carries a signed token, valid for 24 hours, with its company and
+pricelist. Barcode lookups are only answered with that token; when it expires,
+the page reloads itself. Product images are served through signed URLs that
+the lookup returns, so they can't be fetched by product id.
+
 Configuration
 =============
 
