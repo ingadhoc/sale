@@ -23,11 +23,16 @@ class SaleOrderLine(models.Model):
 
         for line in pack_parent_lines:
             returned_packs = []
-            for pack_line in line.pack_child_line_ids.filtered("product_uom_qty"):
+            # Components without stock moves (e.g. services) are never returned
+            for pack_line in line.pack_child_line_ids.filtered(
+                lambda x: x.product_uom_qty and x.qty_delivered_method == "stock_move"
+            ):
                 qty_per_pack = pack_line.product_uom_qty / line.product_uom_qty
                 packs_returned = pack_line.quantity_returned / qty_per_pack
                 returned_packs.append(packs_returned)
 
-            line.quantity_returned = min(returned_packs) if returned_packs else 0.0
+            # Without stockable components, keep the value computed from the pack's own moves
+            if returned_packs:
+                line.quantity_returned = min(returned_packs)
 
         return res
