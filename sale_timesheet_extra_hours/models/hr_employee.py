@@ -24,5 +24,6 @@ class HrEmployee(models.Model):
     )
 
     def _compute_extra_hour_cost(self):
-        self.day_extra_hour_cost = self.hourly_cost * (self.day_extra_hour_coef + 100) / 100
-        self.night_extra_hour_cost = self.hourly_cost * (self.night_extra_hour_coef + 100) / 100
+        for employee in self:
+            employee.day_extra_hour_cost = employee.hourly_cost * (employee.day_extra_hour_coef + 100) / 100
+            employee.night_extra_hour_cost = employee.hourly_cost * (employee.night_extra_hour_coef + 100) / 100
