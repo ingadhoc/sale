@@ -13,7 +13,13 @@ from odoo.tools.safe_eval import safe_eval
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+<<<<<<< adc7e6354ae2e36a2576922b02b5592c457b5e5d
     internal_notes = fields.Html()
+||||||| 2c8b8b70d87eea8fdab7b6efee159d55445bd681
+    internal_notes = fields.Html('Internal Notes')
+=======
+    internal_notes = fields.Html('Internal Notes', groups='base.group_user')
+>>>>>>> 60bd31f515027bca2f5a0b5f59d97b807cd1d3e9
     payment_term_id = fields.Many2one(
         tracking=True,
     )
