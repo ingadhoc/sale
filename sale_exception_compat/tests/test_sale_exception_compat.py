@@ -29,3 +29,4 @@ class TestSaleExceptionCompat(TransactionCase):
         with self.assertRaisesRegex(ValidationError, self.rule.name):
             self.order.with_context(sale_exception_from_button=False).action_confirm()
         self.assertEqual(self.order.state, "draft")
+        self.assertIn(self.rule, self.order.exception_ids)
