@@ -3,10 +3,12 @@
 # directory
 ##############################################################################
 import json
+from datetime import timedelta
 
 from odoo.addons.account.tests.common import AccountTestInvoicingHttpCommon
+from odoo.addons.sale_price_checker.controllers.main import TOKEN_SCOPE
 from odoo.tests import tagged
-from odoo.tools.misc import format_amount
+from odoo.tools.misc import format_amount, hash_sign
 
 
 @tagged("post_install", "-at_install")
@@ -41,10 +43,12 @@ class TestPriceChecker(AccountTestInvoicingHttpCommon):
             }
         )
 
-    def _lookup(self, barcode="PRICECHECKER01", pricelist_id=None):
-        params = {"barcode": barcode}
-        if pricelist_id:
-            params["pricelist_id"] = pricelist_id
+    def _token(self, company_id=None, pricelist_id=None, expiration=None):
+        values = {"company_id": company_id or self.company.id, "pricelist_id": pricelist_id}
+        return hash_sign(self.env(su=True), TOKEN_SCOPE, values, expiration=expiration or timedelta(hours=1))
+
+    def _lookup(self, barcode="PRICECHECKER01", pricelist_id=None, token=None):
+        params = {"barcode": barcode, "token": token or self._token(pricelist_id=pricelist_id)}
         response = self.url_open(
             f"/price-checker/{self.company.id}/lookup",
             data=json.dumps({"jsonrpc": "2.0", "method": "call", "params": params}),
@@ -110,3 +114,22 @@ class TestPriceChecker(AccountTestInvoicingHttpCommon):
         pricelist.show_in_price_checker = True
         result = self._lookup(pricelist_id=pricelist.id)
         self.assertEqual(result["price"], self._formatted(10890.0))
+
+    def test_lookup_requires_valid_token(self):
+        self.assertTrue(self._lookup()["found"])
+        for token in (
+            "not-a-token",
+            self._token(company_id=self.company.id + 1),
+            self._token(expiration=timedelta(hours=-1)),
+        ):
+            result = self._lookup(token=token)
+            self.assertFalse(result["found"])
+            self.assertTrue(result["invalid_token"])
+
+    def test_image_requires_signed_url(self):
+        image_url = self._lookup()["image_url"]
+        self.assertEqual(self.url_open(image_url).status_code, 200)
+        self.assertEqual(self.url_open(f"/price-checker/image/{self.product.id}").status_code, 404)
+        other_product = self.product.copy({"barcode": "PRICECHECKER02"})
+        forged_url = image_url.replace(f"/image/{self.product.id}?", f"/image/{other_product.id}?")
+        self.assertEqual(self.url_open(forged_url).status_code, 404)
