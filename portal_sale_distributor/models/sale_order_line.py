@@ -17,6 +17,8 @@ class SaleOrderLine(models.Model):
         # so the fields stay hidden for them. The sudo skips the access checks of the ORM create,
         # so they are done here with the user: the model and the fields before, the rows after.
         if self.env.user.has_group("portal_sale_distributor.group_portal_backend_distributor"):
+            order_ids = {vals["order_id"] for vals in vals_list if vals.get("order_id")}
+            self.env["sale.order"].browse(order_ids).check_access("write")
             self.browse().check_access("create")
             # same fields as the ORM create: the vals and the default_ keys of the context
             field_names = {field_name for vals in vals_list for field_name in vals}
