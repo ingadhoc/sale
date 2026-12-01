@@ -48,7 +48,8 @@ To use this module, you need to:
 #. When the confirmation does not come from the Confirm button (field
    service, payments, automations, crons), it is also rolled back and the
    caller gets an error with the names of the exception rules, as in
-   ``base_exception``.
+   ``base_exception``. An order that was already saved keeps the rules it
+   matched, so it can still be found and approved.
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
