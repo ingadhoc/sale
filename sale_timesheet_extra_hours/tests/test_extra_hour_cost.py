@@ -96,6 +96,22 @@ class TestExtraHourCost(TransactionCase):
                 self.assertEqual(timesheet.cost, expected_cost)
                 self.assertEqual(timesheet.amount, -2.0 * expected_cost)
 
+    def test_extra_hour_cost_for_several_employees_in_one_write(self):
+        """Given timesheets of two employees with different hourly costs and
+        coefficients, when both are marked as extra hour in a single write,
+        then each one takes the extra hour cost of its own employee.
+        """
+        other = self.env["hr.employee"].create(
+            {"name": "Other Employee", "hourly_cost": 80.0, "day_extra_hour_coef": 25.0}
+        )
+        project = self._project()
+        timesheets = self._timesheet(project, user=self.env.user) | self._timesheet(
+            project, user=self.env.user, employee_id=other.id
+        )
+        timesheets.write({"extra_hour": True, "extra_hour_type": "day"})
+        self.assertEqual(timesheets.mapped("cost"), [120.0, 100.0])
+        self.assertEqual(timesheets.mapped("amount"), [-240.0, -200.0])
+
     def test_employee_rate_cost_comes_from_the_project_map(self):
         """Given an employee rate project whose map has its own regular, day and
         night costs, when a timesheet is created for each kind of hour, then the
