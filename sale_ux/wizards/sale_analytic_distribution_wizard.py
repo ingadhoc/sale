@@ -75,9 +75,9 @@ class SaleOrderAnalyticWizardLine(models.TransientModel):
         ondelete="cascade",
     )
     selected = fields.Boolean("Apply", default=True)
-    order_id = fields.Many2one(related="sale_line_id.order_id", string="Order")
-    product_id = fields.Many2one(related="sale_line_id.product_id", string="Product")
-    name = fields.Text(related="sale_line_id.name", string="Description")
+    order_id = fields.Many2one(related="sale_line_id.order_id", string="Order", related_sudo=False)
+    product_id = fields.Many2one(related="sale_line_id.product_id", string="Product", related_sudo=False)
+    name = fields.Text(related="sale_line_id.name", string="Description", related_sudo=False)
     current_analytic = fields.Char(
         compute="_compute_current_analytic",
     )
