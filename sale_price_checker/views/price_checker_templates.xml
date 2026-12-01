@@ -16,7 +16,7 @@
                     };
                     window.priceCheckerConfig = {
                         companyId: <t t-esc="company.id"/>,
-                        pricelistId: <t t-esc="pricelist.id if pricelist else 'null'"/>,
+                        token: "<t t-esc="token"/>",
                     };
                 </script>
                 <t t-call-assets="sale_price_checker.assets_price_checker"/>
