@@ -2,6 +2,7 @@ import base64
 import io
 
 from odoo import _, api, fields, models
+from odoo.exceptions import AccessError
 from PIL import Image, WebPImagePlugin  # Importación explícita del plugin
 
 
@@ -17,6 +18,9 @@ class ProductTemplate(models.Model):
 
     @api.model
     def action_recompute_image_sale_order(self):
+        # public method that enqueues a job over every product: settings admins only
+        if not self.env.user.has_group("base.group_system"):
+            raise AccessError(_("Only administrators can recompute the sale order images."))
         valid_fields = ["image_128", "image_256", "image_512", "image_1024", "image_1920"]
         image_field = self.env["ir.config_parameter"].sudo().get_param("sale_ux.product_image_field", "image_128")
         if image_field not in valid_fields:
