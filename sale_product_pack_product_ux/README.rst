@@ -18,10 +18,9 @@ On the product catalog opened from a sale order, this module shows the price of 
 
 It covers the three places where that price is read:
 
-#. The unit price of the catalog kanban and the ``product_catalog_price`` field of ``product_catalog_tree`` ("Order Price" column), through ``sale.order._get_product_catalog_order_data``.
+#. The price of a pack that is not on the order yet, through ``sale.order._get_product_catalog_default_prices``: the unit price of the catalog kanban, the ``product_catalog_price`` field of ``product_catalog_tree`` ("Order Price" column) and the price returned right after the quantity buttons add or remove the pack.
 #. The ``pricelist_price`` field of ``product_ux`` ("Pricelist Price" column), through ``_compute_product_pricelist_price``. The price is computed with the pricelist and the date of the order, so it is shown in the currency of the order.
-#. The pack already on the order, through ``sale.order.line._get_product_catalog_lines_data``, which adds the share of the component lines with their discounts.
-#. The price the catalog shows right after adding or removing the pack with the quantity buttons, through ``sale.order._update_order_line_info``.
+#. The pack already on the order, through ``sale.order.line._get_catalog_unit_price``, which adds the share of the component lines with their discounts.
 
 Installation
 ============
