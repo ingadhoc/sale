@@ -180,3 +180,36 @@ class TestReturnExchangeDemand(TransactionCase):
         delivery.move_ids.is_exchange_move = False
         line._compute_qty_delivered()
         self.assertEqual(line.qty_delivered, 7.0)
+
+    def test_cancel_remaining_keeps_pending_kit_exchange(self):
+        """Kit: el cambio pendiente se cuenta en kits completos a partir de los componentes."""
+        if "mrp.bom" not in self.env:
+            self.skipTest("mrp is not installed")
+        kit = self.env["product.product"].create({"name": "Test Return Kit", "type": "consu", "invoice_policy": "order"})
+        self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": kit.product_tmpl_id.id,
+                "type": "phantom",
+                "bom_line_ids": [(0, 0, {"product_id": self.product.id, "product_qty": 2})],
+            }
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [(0, 0, {"product_id": kit.id, "product_uom_qty": 2, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=2)
+        self._validate(returned)
+        exchange = self.env["stock.picking"].browse(returned.action_exchange()["res_id"])
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.product_uom_qty, 2.0)
+        self._validate(exchange)
+        self.assertEqual(line.qty_delivered, 2.0)
+        self.assertEqual(line.qty_to_invoice, 2.0)

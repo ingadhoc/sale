@@ -125,12 +125,24 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         moves = self.move_ids.filtered(
             lambda m: (
-                m.state not in ("done", "cancel")
-                and m.location_dest_id.usage == "customer"
-                and m.picking_id.return_id
-                and m.product_id == self.product_id
+                m.state not in ("done", "cancel") and m.location_dest_id.usage == "customer" and m.picking_id.return_id
             )
         )
+        if not moves:
+            return 0.0
+        if "bom_ids" in self.env["product.template"]._fields:
+            bom = (
+                self.env["mrp.bom"]
+                .sudo()
+                ._bom_find(self.product_id, bom_type="phantom", company_id=self.company_id.id)[self.product_id]
+            )
+            if bom:
+                # kits are counted in whole kits from the component moves, as Odoo does for the delivered quantity
+                order_qty = self.product_uom_id._compute_quantity(self.product_uom_qty, bom.uom_id)
+                filters = {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False}
+                qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, filters)
+                return bom.uom_id._compute_quantity(qty, self.product_uom_id)
+        moves = moves.filtered(lambda m: m.product_id == self.product_id)
         return sum(m.uom_id._compute_quantity(m.product_uom_qty, self.product_uom_id) for m in moves)
 
     @api.onchange("product_uom_qty")
