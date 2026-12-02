@@ -283,3 +283,55 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertEqual(
             line.product_uom_qty, 10.0, "Sin devoluciones ni nada pendiente, no hay remanente que cancelar."
         )
+
+    def _validate_return(self, returned, close=None):
+        """Validate a return as the user does; close=None returns the question it asks."""
+        res = returned.button_validate()
+        if close is None:
+            return res
+        self.assertEqual(res["res_model"], "sale.return.close")
+        wizard = self.env["sale.return.close"].with_context(**res["context"]).create({})
+        return wizard.action_close() if close else wizard.action_keep()
+
+    def test_return_asks_to_close_the_sale(self):
+        """Al validar una devolución se elige si la venta se cierra por lo entregado o queda pendiente."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+
+        self._validate_return(returned, close=True)
+
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(line.qty_to_invoice, 4.0)
+        self.assertEqual(line.delivery_status, "full")
+
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+
+        self._validate_return(returned, close=False)
+
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 10.0)
+        self.assertEqual(line.delivery_status, "to deliver")
+
+    def test_return_with_exchange_does_not_ask(self):
+        """Si ya se apretó Cambio, la devolución se valida sin preguntar y la venta no se toca."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+        returned.action_confirm()
+        returned.action_exchange()
+
+        res = self._validate_return(returned)
+
+        self.assertNotEqual(isinstance(res, dict) and res.get("res_model"), "sale.return.close")
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 10.0)
