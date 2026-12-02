@@ -185,7 +185,9 @@ class TestReturnExchangeDemand(TransactionCase):
         """Kit: el cambio pendiente se cuenta en kits completos a partir de los componentes."""
         if "mrp.bom" not in self.env:
             self.skipTest("mrp is not installed")
-        kit = self.env["product.product"].create({"name": "Test Return Kit", "type": "consu", "invoice_policy": "order"})
+        kit = self.env["product.product"].create(
+            {"name": "Test Return Kit", "type": "consu", "invoice_policy": "order"}
+        )
         self.env["mrp.bom"].create(
             {
                 "product_tmpl_id": kit.product_tmpl_id.id,
@@ -213,3 +215,52 @@ class TestReturnExchangeDemand(TransactionCase):
         self._validate(exchange)
         self.assertEqual(line.qty_delivered, 2.0)
         self.assertEqual(line.qty_to_invoice, 2.0)
+
+    def test_cancel_remaining_never_raises_nor_goes_negative(self):
+        """Dos cambios sobre la misma devolución no suben lo pedido, y dos devoluciones de todo no lo dejan negativo."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+        self._validate(returned)
+        returned.action_exchange()
+        returned.action_exchange()
+
+        line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 10.0)
+
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        self._validate(self._return(delivery, qty=10))
+        self._validate(self._return(delivery, qty=10))
+
+        line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 0.0)
+
+    def test_mass_cancel_remaining_skips_services(self):
+        """La cancelación masiva no toca las líneas de servicio."""
+        service = self.env["product.product"].create(
+            {"name": "Test Return Service", "type": "service", "invoice_policy": "order"}
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [
+                    (0, 0, {"product_id": self.product.id, "product_uom_qty": 10, "price_unit": 100.0}),
+                    (0, 0, {"product_id": service.id, "product_uom_qty": 1, "price_unit": 500.0}),
+                ],
+            }
+        )
+        order.action_confirm()
+        delivery = order.picking_ids
+        self._validate(delivery)
+        self._validate(self._return(delivery, qty=10))
+
+        wizard = self.env["sale.order.cancel.remaining"].with_context(active_ids=order.ids).create({})
+        wizard.action_confirm()
+
+        self.assertEqual(order.order_line.filtered(lambda line: line.product_id == self.product).product_uom_qty, 0.0)
+        self.assertEqual(order.order_line.filtered(lambda line: line.product_id == service).product_uom_qty, 1.0)
