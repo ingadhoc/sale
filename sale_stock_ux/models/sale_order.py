@@ -4,6 +4,7 @@
 ##############################################################################
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_compare, float_is_zero
 
 
 class SaleOrder(models.Model):
@@ -34,6 +35,24 @@ class SaleOrder(models.Model):
     def _compute_with_returns(self):
         for order in self:
             order.with_returns = any(line.quantity_returned for line in order.order_line)
+
+    def _compute_invoice_status(self):
+        super()._compute_invoice_status()
+        precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
+        for order in self.filtered(lambda o: o.state == "sale" and o.invoice_status == "no"):
+            # Fully returned lines have nothing left to invoice: they must not keep the order as "no".
+            statuses = set(
+                order.order_line.filtered(
+                    lambda line: not line.is_downpayment
+                    and not line.display_type
+                    and (
+                        float_is_zero(line.quantity_returned, precision_digits=precision)
+                        or float_compare(line.quantity_returned, line.product_uom_qty, precision_digits=precision) < 0
+                    )
+                ).mapped("invoice_status")
+            )
+            if statuses and statuses <= {"invoiced", "upselling"}:
+                order.invoice_status = "upselling" if "upselling" in statuses else "invoiced"
 
     def _check_cancel_allowed(self):
         delivered = self.filtered(lambda order: order.picking_ids.filtered(lambda x: x.state == "done"))
