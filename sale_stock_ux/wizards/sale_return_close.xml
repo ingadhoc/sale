@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_return_close_form" model="ir.ui.view">
+        <field name="name">sale.return.close.form</field>
+        <field name="model">sale.return.close</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="picking_ids" invisible="1"/>
+                <p>
+                    Will the returned products be delivered again to the customer?
+                </p>
+                <ul>
+                    <li><strong>Close the sale</strong>: the customer keeps what is left. The ordered quantity is set to the delivered quantity, so the returned products are not invoiced (or a credit note is pending if they were).</li>
+                    <li><strong>Keep pending</strong>: the returned products will be delivered again. The sale stays to deliver and to invoice for the ordered quantity.</li>
+                </ul>
+                <field name="sale_order_ids" widget="many2many_tags" readonly="1"/>
+                <footer>
+                    <button string="Close the sale" name="action_close" type="object" class="btn-primary"/>
+                    <button string="Keep pending" name="action_keep" type="object" class="btn-secondary"/>
+                    <button string="Cancel" class="btn btn-default" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
