@@ -2,6 +2,7 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -264,3 +265,21 @@ class TestReturnExchangeDemand(TransactionCase):
 
         self.assertEqual(order.order_line.filtered(lambda line: line.product_id == self.product).product_uom_qty, 0.0)
         self.assertEqual(order.order_line.filtered(lambda line: line.product_id == service).product_uom_qty, 1.0)
+
+    def test_cancel_remaining_blocked_by_open_return(self):
+        """Con una devolución sin validar, cancelar remanente pide validarla o cancelarla primero."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+
+        with self.assertRaises(UserError):
+            line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 10.0)
+
+        returned.action_cancel()
+        line.button_cancel_remaining()
+        self.assertEqual(
+            line.product_uom_qty, 10.0, "Sin devoluciones ni nada pendiente, no hay remanente que cancelar."
+        )
