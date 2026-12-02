@@ -5,6 +5,7 @@
 from collections import defaultdict
 
 from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 from odoo.tools.float_utils import float_compare
 
 
@@ -76,6 +77,23 @@ class SaleOrderLine(models.Model):
         # la cancelación de kits no está bien resuelta ya que odoo solo computa
         # la cantidad entregada cuando todo el kit se entregó. Cuestión que,
         # por ahora, desactivamos la cancelación de kits
+
+        # an open return still counts as coming back for Odoo: cancelling now would deliver it again
+        open_returns = self.move_ids.filtered(
+            lambda m: (
+                m.state not in ("done", "cancel")
+                and m.location_id.usage == "customer"
+                and m.to_refund
+                and m.product_uom_qty
+            )
+        ).picking_id
+        if open_returns:
+            raise UserError(
+                _(
+                    "Validate or cancel these returns before cancelling the remaining quantity: %s",
+                    ", ".join(open_returns.mapped("name")),
+                )
+            )
 
         # Manejar órdenes bloqueadas: desbloquear temporalmente sin tracking
         orders_to_relock = self.mapped("order_id").filtered(lambda o: o.locked)
