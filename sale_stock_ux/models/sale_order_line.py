@@ -36,11 +36,49 @@ class SaleOrderLine(models.Model):
 
     def _get_qty_procurement(self, previous_product_uom_qty=False):
         qty = super()._get_qty_procurement(previous_product_uom_qty=previous_product_uom_qty)
+        bom = self.env.context.get("ignore_open_returns") and self._get_kit_bom()
+        if bom:
+            return self._get_kit_qty_procurement_without_open_returns(bom, previous_product_uom_qty)
         outgoing_moves = self._get_outgoing_incoming_moves(strict=False)[0]
         for move in outgoing_moves.filtered(lambda m: m.is_exchange_move):
             qty_to_compute = move.quantity if move.state == "done" else move.product_uom_qty
             qty -= move.uom_id._compute_quantity(qty_to_compute, self.product_uom_id, rounding_method="HALF-UP")
         return qty
+
+    def _get_outgoing_incoming_moves(self, strict=True):
+        outgoing_moves, incoming_moves = super()._get_outgoing_incoming_moves(strict=strict)
+        if self.env.context.get("ignore_open_returns"):
+            # goods not received yet must not be delivered again
+            incoming_moves = incoming_moves.filtered(lambda m: m.state == "done")
+        return outgoing_moves, incoming_moves
+
+    def _get_kit_bom(self):
+        self.ensure_one()
+        if "bom_ids" not in self.env["product.template"]._fields:
+            return False
+        boms = self.env["mrp.bom"].sudo()
+        return boms._bom_find(self.product_id, bom_type="phantom", company_id=self.company_id.id)[self.product_id]
+
+    def _get_kit_qty_procurement_without_open_returns(self, bom, previous_product_uom_qty=False):
+        """Same as Odoo does for kits, without the component moves of the returns not received yet."""
+        moves = self.move_ids.filtered(
+            lambda m: (
+                m.state != "cancel"
+                and m.location_dest_usage != "inventory"
+                and (m.state == "done" or m.location_id.usage != "customer")
+            )
+        )
+        order_qty = (previous_product_uom_qty or {}).get(self.id, self.product_uom_qty)
+        order_qty = self.product_uom_id._compute_quantity(order_qty, bom.uom_id)
+        qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, self._get_incoming_outgoing_moves_filter())
+        return bom.uom_id._compute_quantity(qty, self.product_uom_id)
+
+    def _is_subscription_delivery(self):
+        """Lines delivered on every renewal: their quantity is the one of the next periods too."""
+        self.ensure_one()
+        return bool(
+            "recurring_invoice" in self._fields and self.recurring_invoice and not self._subscription_is_one_time_sale()
+        )
 
     @api.depends()
     def _compute_qty_delivered(self):
@@ -89,16 +127,16 @@ class SaleOrderLine(models.Model):
         # la cantidad entregada cuando todo el kit se entregó. Cuestión que,
         # por ahora, desactivamos la cancelación de kits
 
-        # an open return still counts as coming back for Odoo: cancelling now would deliver it again
-        open_returns = self.move_ids.filtered(
-            lambda m: (
-                m.state not in ("done", "cancel")
-                and m.location_id.usage == "customer"
-                and m.to_refund
-                and m.product_uom_qty
-            )
-        ).picking_id
+        open_returns = self._get_open_returns()
         if open_returns:
+            if self.env.context.get("sale_return_close"):
+                raise UserError(
+                    _(
+                        "The sale cannot be closed while these other returns are open: %s. Validate or "
+                        "cancel them first, or choose Keep pending.",
+                        ", ".join(open_returns.mapped("name")),
+                    )
+                )
             raise UserError(
                 _(
                     "Validate or cancel these returns before cancelling the remaining quantity: %s",
@@ -180,6 +218,22 @@ class SaleOrderLine(models.Model):
         if orders_to_relock:
             orders_to_relock.with_context(tracking_disable=True).write({"locked": True})
 
+    def _get_open_returns(self):
+        """Customer returns of the lines still to validate: Odoo already counts them as coming back.
+
+        Only returns made with Return: the receipt Odoo creates by itself when cancelling quantity already
+        picked in a 2 or 3 steps delivery is not one, and blocking on it would leave the sale stuck.
+        """
+        return self.move_ids.filtered(
+            lambda m: (
+                m.state not in ("done", "cancel")
+                and m.location_id.usage == "customer"
+                and m.origin_returned_move_id
+                and m.to_refund
+                and m.product_uom_qty
+            )
+        ).picking_id - self.env["stock.picking"].browse(self.env.context.get("skip_open_return_ids", []))
+
     def _get_pending_exchange_qty(self):
         """Quantity still on its way to the customer to replace a return (Exchange)."""
         self.ensure_one()
@@ -190,18 +244,13 @@ class SaleOrderLine(models.Model):
         )
         if not moves:
             return 0.0
-        if "bom_ids" in self.env["product.template"]._fields:
-            bom = (
-                self.env["mrp.bom"]
-                .sudo()
-                ._bom_find(self.product_id, bom_type="phantom", company_id=self.company_id.id)[self.product_id]
-            )
-            if bom:
-                # kits are counted in whole kits from the component moves, as Odoo does for the delivered quantity
-                order_qty = self.product_uom_id._compute_quantity(self.product_uom_qty, bom.uom_id)
-                filters = {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False}
-                qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, filters)
-                return bom.uom_id._compute_quantity(qty, self.product_uom_id)
+        bom = self._get_kit_bom()
+        if bom:
+            # kits are counted in whole kits from the component moves, as Odoo does for the delivered quantity
+            order_qty = self.product_uom_id._compute_quantity(self.product_uom_qty, bom.uom_id)
+            filters = {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False}
+            qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, filters)
+            return bom.uom_id._compute_quantity(qty, self.product_uom_id)
         moves = moves.filtered(lambda m: m.product_id == self.product_id)
         return sum(m.uom_id._compute_quantity(m.product_uom_qty, self.product_uom_id) for m in moves)
 
@@ -238,6 +287,7 @@ class SaleOrderLine(models.Model):
         "move_ids.state",
         "move_ids.is_scrap",
         "move_ids.product_uom_qty",
+        "move_ids.quantity",
         "move_ids.uom_id",
     )
     def _compute_quantity_returned(self):
@@ -253,7 +303,7 @@ class SaleOrderLine(models.Model):
                 # In multi-step deliveries, we need to avoid counting the same return multiple times
                 for move in return_moves.filtered(lambda m: m.location_id.usage == "customer"):
                     quantity_returned += move.uom_id._compute_quantity(
-                        move.product_uom_qty, order_line.product_uom_id, rounding_method="HALF-UP"
+                        move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
                 # An Exchange delivers the returned products again: they are no longer returned
                 exchange_moves = order_line.move_ids.filtered(
@@ -261,7 +311,7 @@ class SaleOrderLine(models.Model):
                 )
                 for move in exchange_moves:
                     quantity_returned -= move.uom_id._compute_quantity(
-                        move.product_uom_qty, order_line.product_uom_id, rounding_method="HALF-UP"
+                        move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
                 quantity_returned = max(quantity_returned, 0.0)
                 bom_enable = "bom_ids" in self.env["product.template"]._fields

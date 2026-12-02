@@ -21,6 +21,7 @@ Several Improvements to sales:
 #. Add field "qty_to_deliver" in the sale lines view.
 #. Add new field on order lines called "quantity_returned", used by the delivery status. Returns are invoiced as Odoo does: with invoicing policy "ordered" the returned quantity is not deducted from the quantity to invoice.
 #. Block cancelation of sale order if there are pickings in 'done' state.
+#. When a customer return is validated, ask whether the sale is closed or stays pending. To deliver the products again, use the Exchange button of the return; it is also noted in the return and in the sale.
 #. Add button on sale lines to allow cancelling of remaining qty to be delivered, and an action to cancel the remaining quantities of several sale orders at once.
 #. Block decreasing quantity on sale lines when there is a delivery linked.
 #. Integrate delivery status with returns logic.
