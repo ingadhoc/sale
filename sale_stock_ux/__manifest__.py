@@ -39,7 +39,9 @@
         "views/sale_order_views.xml",
         "views/sale_order_line_views.xml",
         "views/stock_move_views.xml",
+        "views/stock_picking_views.xml",
         "wizards/sale_order_cancel_remaining.xml",
+        "wizards/sale_return_close.xml",
         "wizards/res_config_settings_views.xml",
     ],
     "assets": {

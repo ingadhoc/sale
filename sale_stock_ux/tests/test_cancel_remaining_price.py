@@ -45,12 +45,14 @@ class TestCancelRemainingPrice(TransactionCase):
         line = self._cancel_remaining_after_price_rise()
         self.assertEqual(line.product_uom_qty, 4)
         self.assertEqual(line.price_unit, 100)
-        self.assertEqual(line.discount, 20)
+        self.assertAlmostEqual(line.discount, 20)
         self.assertAlmostEqual(line.price_subtotal, 320, msg="4 at $100 with 20 % off, not at today's price")
 
     def test_cancel_remaining_keeps_discount_with_pricelist_rule(self):
         line = self._cancel_remaining_after_price_rise(self.pricelist)
         self.assertEqual(line.product_uom_qty, 4)
         self.assertEqual(line.price_unit, 100)
-        self.assertEqual(line.discount, 20, "the 5 % of the pricelist must not replace the discount of the sale")
+        self.assertAlmostEqual(
+            line.discount, 20, msg="the 5 % of the pricelist must not replace the discount of the sale"
+        )
         self.assertAlmostEqual(line.price_subtotal, 320, msg="4 at $100 with 20 % off, not at today's price")
