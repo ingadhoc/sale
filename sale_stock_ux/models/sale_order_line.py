@@ -89,16 +89,16 @@ class SaleOrderLine(models.Model):
         # la cantidad entregada cuando todo el kit se entregó. Cuestión que,
         # por ahora, desactivamos la cancelación de kits
 
-        # an open return still counts as coming back for Odoo: cancelling now would deliver it again
-        open_returns = self.move_ids.filtered(
-            lambda m: (
-                m.state not in ("done", "cancel")
-                and m.location_id.usage == "customer"
-                and m.to_refund
-                and m.product_uom_qty
-            )
-        ).picking_id
+        open_returns = self._get_open_returns()
         if open_returns:
+            if self.env.context.get("sale_return_close"):
+                raise UserError(
+                    _(
+                        "The sale cannot be closed while these other returns are open: %s. Validate or "
+                        "cancel them first, or choose Keep pending.",
+                        ", ".join(open_returns.mapped("name")),
+                    )
+                )
             raise UserError(
                 _(
                     "Validate or cancel these returns before cancelling the remaining quantity: %s",
@@ -160,6 +160,22 @@ class SaleOrderLine(models.Model):
         if orders_to_relock:
             orders_to_relock.with_context(tracking_disable=True).write({"locked": True})
 
+    def _get_open_returns(self):
+        """Customer returns of the lines still to validate: Odoo already counts them as coming back.
+
+        Only returns made with Return: the receipt Odoo creates by itself when cancelling quantity already
+        picked in a 2 or 3 steps delivery is not one, and blocking on it would leave the sale stuck.
+        """
+        return self.move_ids.filtered(
+            lambda m: (
+                m.state not in ("done", "cancel")
+                and m.location_id.usage == "customer"
+                and m.origin_returned_move_id
+                and m.to_refund
+                and m.product_uom_qty
+            )
+        ).picking_id - self.env["stock.picking"].browse(self.env.context.get("skip_open_return_ids", []))
+
     def _get_pending_exchange_qty(self):
         """Quantity still on its way to the customer to replace a return (Exchange)."""
         self.ensure_one()
@@ -218,6 +234,7 @@ class SaleOrderLine(models.Model):
         "move_ids.state",
         "move_ids.is_scrap",
         "move_ids.product_uom_qty",
+        "move_ids.quantity",
         "move_ids.uom_id",
     )
     def _compute_quantity_returned(self):
@@ -233,7 +250,7 @@ class SaleOrderLine(models.Model):
                 # In multi-step deliveries, we need to avoid counting the same return multiple times
                 for move in return_moves.filtered(lambda m: m.location_id.usage == "customer"):
                     quantity_returned += move.uom_id._compute_quantity(
-                        move.product_uom_qty, order_line.product_uom_id, rounding_method="HALF-UP"
+                        move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
                 # An Exchange delivers the returned products again: they are no longer returned
                 exchange_moves = order_line.move_ids.filtered(
@@ -241,7 +258,7 @@ class SaleOrderLine(models.Model):
                 )
                 for move in exchange_moves:
                     quantity_returned -= move.uom_id._compute_quantity(
-                        move.product_uom_qty, order_line.product_uom_id, rounding_method="HALF-UP"
+                        move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
                 quantity_returned = max(quantity_returned, 0.0)
                 bom_enable = "bom_ids" in self.env["product.template"]._fields

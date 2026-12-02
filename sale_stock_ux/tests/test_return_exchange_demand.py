@@ -284,3 +284,189 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertEqual(
             line.product_uom_qty, 10.0, "Sin devoluciones ni nada pendiente, no hay remanente que cancelar."
         )
+
+    def _validate_return(self, returned, close=None):
+        """Validate a return as the user does; close=None returns the question it asks."""
+        res = returned.button_validate()
+        if close is None:
+            return res
+        self.assertEqual(res["res_model"], "sale.return.close")
+        wizard = self.env["sale.return.close"].with_context(**res["context"]).create({})
+        return wizard.action_close() if close else wizard.action_keep()
+
+    def test_return_asks_to_close_the_sale(self):
+        """Al validar una devolución se elige si la venta se cierra por lo entregado o queda pendiente."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+
+        self._validate_return(returned, close=True)
+
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(line.qty_to_invoice, 4.0)
+        self.assertEqual(line.delivery_status, "full")
+
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+
+        self._validate_return(returned, close=False)
+
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 10.0)
+        self.assertEqual(line.delivery_status, "to deliver")
+
+    def test_return_with_exchange_does_not_ask(self):
+        """Si ya se apretó Cambio, la devolución se valida sin preguntar y la venta no se toca."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+        returned.action_confirm()
+        returned.action_exchange()
+
+        res = self._validate_return(returned)
+
+        self.assertNotEqual(isinstance(res, dict) and res.get("res_model"), "sale.return.close")
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 10.0)
+
+    def test_close_only_touches_returned_lines(self):
+        """Cerrar la venta desde una devolución de un producto no toca los otros productos de la venta."""
+        other = self.product.copy({"name": "Test Return Other"})
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        self.env["stock.quant"]._update_available_quantity(other, warehouse.lot_stock_id, 100.0)
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [
+                    (0, 0, {"product_id": self.product.id, "product_uom_qty": 10, "price_unit": 100.0}),
+                    (0, 0, {"product_id": other.id, "product_uom_qty": 10, "price_unit": 100.0}),
+                ],
+            }
+        )
+        order.action_confirm()
+        delivery = order.picking_ids
+        delivery.action_assign()
+        for move in delivery.move_ids:
+            move.quantity = 6
+        delivery.move_ids.picked = True
+        delivery._action_done()
+        returned = self.env["stock.picking"].browse(delivery.action_return()["res_id"])
+        returned.move_ids.filtered(lambda m: m.product_id == self.product).product_uom_qty = 2
+
+        self._validate_return(returned, close=True)
+
+        line = order.order_line.filtered(lambda line: line.product_id == self.product)
+        other_line = order.order_line - line
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(other_line.product_uom_qty, 10.0, "El producto que no se devolvió sigue pendiente.")
+
+    def test_close_with_return_backorder(self):
+        """Cerrar con una devolución validada en parte (crea backorder) no se frena por ese backorder."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=5)
+        returned.action_confirm()
+        returned.move_ids.quantity = 3
+        returned.move_ids.picked = True
+
+        res = self._validate_return(returned, close=True)
+        self.assertEqual(res["res_model"], "stock.backorder.confirmation")
+        self.env[res["res_model"]].with_context(**res["context"]).create({}).process()
+
+        self.assertEqual(returned.state, "done")
+        self.assertTrue(returned.backorder_ids)
+        self.assertEqual(line.product_uom_qty, 7.0)
+        self.assertEqual(line.quantity_returned, 3.0)
+
+    def test_mass_cancel_skips_orders_with_open_returns(self):
+        """La cancelación masiva saltea la venta con una devolución abierta y cancela las demás."""
+        orders = self.env["sale.order"]
+        for _i in range(2):
+            order = self._new_order(qty=10)
+            delivery = order.picking_ids
+            delivery.action_assign()
+            delivery.move_ids.quantity = 6
+            delivery.move_ids.picked = True
+            delivery.with_context(cancel_backorder=False)._action_done()
+            orders |= order
+        order_open, order_ok = orders
+        self._return(order_open.picking_ids.filtered(lambda p: p.state == "done"), qty=2)
+
+        wizard = self.env["sale.order.cancel.remaining"].with_context(active_ids=orders.ids).create({})
+        res = wizard.action_confirm()
+
+        self.assertEqual(res["tag"], "display_notification")
+        self.assertIn(order_open.name, res["params"]["message"])
+        self.assertEqual(order_open.order_line.product_uom_qty, 10)
+        self.assertEqual(order_ok.order_line.product_uom_qty, 6)
+
+    def test_cancel_remaining_after_return_from_pack(self):
+        """3 pasos: devolver desde el pack y cancelar el remanente no deja la venta trabada.
+
+        Odoo crea solo una recepción desde el cliente con lo que sobra del envío: no es una devolución
+        hecha con Devolver, así que no frena el próximo cancelar remanente.
+        """
+        warehouse = self.env["stock.warehouse"].create(
+            {"name": "Test 3 steps", "code": "T3S", "delivery_steps": "pick_pack_ship"}
+        )
+        self.env["stock.quant"]._update_available_quantity(self.product, warehouse.lot_stock_id, 20.0)
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "warehouse_id": warehouse.id,
+                "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 10, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        line = order.order_line
+
+        def by_type(picking_type):
+            return order.picking_ids.filtered(lambda p: p.picking_type_id == picking_type and p.state != "done")
+
+        self._validate(by_type(warehouse.pick_type_id))
+        pack = by_type(warehouse.pack_type_id)
+        self._validate(pack)
+        self._validate(self._return(pack, qty=4))
+        out = by_type(warehouse.out_type_id)
+        out.action_assign()
+        out.move_ids.quantity = 6
+        out.move_ids.picked = True
+        out.with_context(cancel_backorder=False)._action_done()
+        self._validate(by_type(warehouse.pack_type_id))
+
+        line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 6.0)
+        self.assertFalse(line._get_open_returns())
+        line.button_cancel_remaining()
+
+    def test_no_exchange_after_closing(self):
+        """Una devolución que cerró la venta no ofrece Cambio: entregaría más de lo pedido."""
+        order = self._new_order(qty=10)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+        self._validate_return(returned, close=True)
+
+        self.assertTrue(returned.sale_return_closed)
+        with self.assertRaises(UserError):
+            returned.action_exchange()
+
+        order = self._new_order(qty=10)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+        self._validate_return(returned, close=False)
+
+        self.assertFalse(returned.sale_return_closed)
+        returned.action_exchange()
+        self.assertEqual(order.order_line.product_uom_qty, 10.0)
