@@ -107,7 +107,8 @@ class SaleOrderLine(models.Model):
             #         'You can not cancel remianing qty to deliver because '
             #         'there are more product invoiced than the delivered. '
             #         'You should correct invoice or ask for a refund'))
-            new_qty = rec.qty_delivered + rec._get_pending_exchange_qty()
+            # cancel remaining only lowers the quantity, and never below zero
+            new_qty = min(max(rec.qty_delivered + rec._get_pending_exchange_qty(), 0.0), old_product_uom_qty)
             if not float_compare(new_qty, old_product_uom_qty, precision_digits=precision):
                 continue
             rec.with_context(skip_locked_order_line_check=True).product_uom_qty = new_qty
