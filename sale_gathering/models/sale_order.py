@@ -198,8 +198,134 @@ class SaleOrder(models.Model):
     def _get_protected_fields(self):
         return super()._get_protected_fields() + ["is_gathering"]
 
+    def _gathering_total_included(self, taxes, price_unit, quantity=1.0):
+        self.ensure_one()
+        return taxes.compute_all(
+            price_unit,
+            currency=self.currency_id,
+            quantity=quantity,
+            partner=self.partner_shipping_id,
+        )["total_included"]
+
+    def _gathering_uncovered_tax_groups(self):
+        """Taxes about to be withdrawn that no down payment line of this order carries.
+
+        Returns {frozenset(tax ids): net amount being withdrawn}. A group the down payment
+        does have is left out: its deduction already works.
+        """
+        self.ensure_one()
+        downpayment_keys = {
+            frozenset(line.tax_id.ids) for line in self.order_line if line.is_downpayment and not line.display_type
+        }
+        uncovered = {}
+        for line in self.order_line:
+            if line.is_downpayment or line.display_type or not line.qty_to_invoice:
+                continue
+            key = frozenset(line.tax_id.ids)
+            if key in downpayment_keys:
+                continue
+            price = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
+            uncovered[key] = (
+                uncovered.get(key, 0.0)
+                + line.tax_id.compute_all(
+                    price,
+                    currency=line.currency_id,
+                    quantity=line.qty_to_invoice,
+                    product=line.product_id,
+                    partner=self.partner_shipping_id,
+                )["total_excluded"]
+            )
+        return uncovered
+
+    def _reclassify_gathering_downpayment(self):
+        """Move the slice of the down payment the withdrawal needs onto the taxes it is taxed with.
+
+        The down payment invoice fixed the taxes of the money paid in advance, so a withdrawal
+        taxed differently cannot be deducted against it: the deduction is an invoice line with
+        its own taxes, and crossing rates would discharge the wrong tax. What this does is the
+        pair of documents a person would issue by hand -- a refund of the slice under its
+        original taxes and a new down payment for the same amount including taxes -- and then
+        splits the order's down payment line accordingly, so the canje closes at zero as usual.
+
+        Returns the corrective moves it created.
+        """
+        self.ensure_one()
+        moves = self.env["account.move"]
+        uncovered = self._gathering_uncovered_tax_groups()
+        if not uncovered:
+            return moves
+
+        AccountTax = self.env["account.tax"]
+        for tax_ids, net in uncovered.items():
+            taxes = AccountTax.browse(sorted(tax_ids))
+            needed = self._gathering_total_included(taxes, net)
+            source = self._gathering_downpayment_source(needed)
+            source_total = self._gathering_total_included(source.tax_id, source.price_unit)
+            # the slice is moved by its amount including taxes, which is what the customer paid
+            moved_net = source.price_unit * needed / source_total
+            target = source.copy(
+                {
+                    "order_id": self.id,
+                    "tax_id": [Command.set(taxes.ids)],
+                    "price_unit": net,
+                    "sequence": source.sequence,
+                }
+            )
+            source.with_context(check_exception=False).write({"price_unit": source.price_unit - moved_net})
+            moves |= self._gathering_reclassification_moves(source, moved_net, target, net)
+        return moves
+
+    def _gathering_downpayment_source(self, needed):
+        """The down payment line the slice is taken from: the one with enough left."""
+        self.ensure_one()
+        candidates = self.order_line.filtered(
+            lambda line: line.is_downpayment and not line.display_type and line.price_unit > 0
+        )
+        for line in candidates.sorted(lambda line: -line.price_unit):
+            if (
+                self.currency_id.compare_amounts(self._gathering_total_included(line.tax_id, line.price_unit), needed)
+                >= 0
+            ):
+                return line
+        raise ValidationError(
+            _(
+                "The gathering of %(order)s does not have enough down payment left to withdraw"
+                " %(amount)s under other taxes.\n\nWithdraw less, or invoice a down payment that"
+                " covers it.",
+                order=self.name,
+                amount=needed,
+            )
+        )
+
+    def _gathering_reclassification_moves(self, source, source_net, target, target_net):
+        """Refund the slice under its original taxes and invoice it back under the new ones."""
+        self.ensure_one()
+        refund = self.env["account.move"].create(
+            {
+                **self._prepare_invoice(),
+                "move_type": "out_refund",
+                "ref": _("Down payment reclassification"),
+                "invoice_line_ids": [Command.create(source._prepare_invoice_line(quantity=1.0, price_unit=source_net))],
+            }
+        )
+        invoice = self.env["account.move"].create(
+            {
+                **self._prepare_invoice(),
+                "move_type": "out_invoice",
+                "ref": _("Down payment reclassification"),
+                "invoice_line_ids": [Command.create(target._prepare_invoice_line(quantity=1.0, price_unit=target_net))],
+            }
+        )
+        refund.reversed_entry_id = invoice
+        return refund + invoice
+
     def _create_invoices(self, grouped=False, final=False, date=None):
         if self.env.context.get("invoice_gathering"):
+            corrective = self.env["account.move"]
+            for order in self.filtered("is_gathering"):
+                corrective |= order._reclassify_gathering_downpayment()
+            if corrective:
+                corrective.action_post()
             split_invoice_and_credit_note = str2bool(
                 self.env["ir.config_parameter"]
                 .sudo()
@@ -232,7 +358,7 @@ class SaleOrder(models.Model):
                 invoices = invoices.sorted(lambda m: 0 if m.move_type == "out_invoice" else 1)
             else:
                 invoices = super()._create_invoices(final=True, grouped=grouped, date=date)
-            return invoices
+            return corrective + invoices
         return super()._create_invoices(grouped=grouped, final=final, date=date)
 
     def _create_account_invoices(self, invoice_vals_list, final):
