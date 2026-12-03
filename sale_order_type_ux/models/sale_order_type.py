@@ -63,9 +63,9 @@ class SaleOrderTypology(models.Model):
     journal_id = fields.Many2one(
         "account.journal", string="Invoice Journal", domain="journal_domain", check_company=False
     )
-    company_not_active = fields.Boolean(
-        compute="_compute_company_not_active",
-        help="The company or the invoice company of the type is not active in the company selector.",
+    invoice_company_not_active = fields.Boolean(
+        compute="_compute_invoice_company_not_active",
+        help="The invoice company of the type is not active in the company selector.",
     )
 
     @api.depends("warehouse_id")
@@ -91,11 +91,11 @@ class SaleOrderTypology(models.Model):
         for rec in self:
             rec.invoice_company_id = rec.company_id
 
-    @api.depends("company_id", "invoice_company_id")
+    @api.depends("invoice_company_id")
     @api.depends_context("allowed_company_ids")
-    def _compute_company_not_active(self):
+    def _compute_invoice_company_not_active(self):
         for rec in self:
-            rec.company_not_active = bool((rec.company_id | rec.invoice_company_id) - self.env.companies)
+            rec.invoice_company_not_active = bool(rec.invoice_company_id - self.env.companies)
 
     @api.depends("invoice_company_id")
     def _compute_journal_domain(self):
