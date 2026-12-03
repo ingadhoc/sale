@@ -346,6 +346,12 @@ msgstr "Número de días para mantener las cotizaciones antes de cancelarlas."
 
 #. module: sale_ux
 #. odoo-python
+#: code:addons/sale_ux/models/product_template.py:0
+msgid "Only administrators can recompute the sale order images."
+msgstr "Solo los administradores pueden recalcular las imágenes de los pedidos de venta."
+
+#. module: sale_ux
+#. odoo-python
 #: code:addons/sale_ux/models/sale_order.py:0
 msgid "Only users with \"%s / %s\" can Set Invoiced manually"
 msgstr "Solo usuarios con \"%s / %s\" pueden establecer Facturado manualmente"
