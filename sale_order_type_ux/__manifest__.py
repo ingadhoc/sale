@@ -28,6 +28,7 @@
     "images": [],
     "depends": [
         "sale_order_type",
+        "stock",
     ],
     "data": [
         "data/sale_order_type.xml",
