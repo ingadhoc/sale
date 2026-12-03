@@ -128,3 +128,20 @@ class TestDistributorAccess(TransactionCase):
         with self.subTest("actualiza los precios"):
             order.action_update_prices()
             self.assertEqual(order.sudo().order_line.mapped("price_unit"), [100, 100])
+        with self.subTest("el mensaje de la actualización queda a su nombre"):
+            # sudo() keeps env.user, so message_post still takes the distributor as author
+            self.assertEqual(order.sudo().message_ids[:1].author_id, self.distributor.partner_id)
+
+    def test_distributor_can_not_write_internal_fields_on_line_create(self):
+        """El `create` corre en sudo: los campos restringidos a usuarios internos se chequean con el
+        distribuidor, tanto en los vals como en las claves `default_` del contexto."""
+        Line = self.env["sale.order.line"]
+        if "purchase_price" not in Line._fields:
+            self.skipTest("sale_margin is not installed")
+        order = self._order_with_line(self.child)
+        Line = Line.with_user(self.distributor)
+        with self.subTest("en los vals"), self.assertRaises(AccessError):
+            Line.create([{"order_id": order.id, "product_id": self.product.id, "purchase_price": 0}])
+        with self.subTest("en el contexto"), self.assertRaises(AccessError):
+            Line.with_context(default_purchase_price=0).create([{"order_id": order.id, "product_id": self.product.id}])
+        self.assertEqual(len(order.order_line), 1)

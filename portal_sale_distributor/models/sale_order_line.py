@@ -18,8 +18,16 @@ class SaleOrderLine(models.Model):
         # so they are done here with the user: the model and the fields before, the rows after.
         if self.env.user.has_group("portal_sale_distributor.group_portal_backend_distributor"):
             self.browse().check_access("create")
-            for field_name in {field_name for vals in vals_list for field_name in vals}:
-                self.check_field_access(self._fields[field_name], "write")
+            # same fields as the ORM create: the vals and the default_ keys of the context
+            field_names = {field_name for vals in vals_list for field_name in vals}
+            field_names.update(
+                key[8:] for key in self.env.context if key.startswith("default_") and key[8:] in self._fields
+            )
+            for field_name in field_names:
+                field = self._fields.get(field_name)
+                if field is None:
+                    raise ValueError(f"Invalid field {field_name!r} in {self._name!r}")
+                self.check_field_access(field, "write")
             distributor_self = self.sudo().with_context(portal_distributor_line_create=True)
             lines = super(SaleOrderLine, distributor_self).create(vals_list).with_env(self.env)
             lines.check_access("create")
