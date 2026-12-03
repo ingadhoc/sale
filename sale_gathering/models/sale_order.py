@@ -259,6 +259,27 @@ class SaleOrder(models.Model):
                         tax_groups.setdefault(tax_key, 0.0)
                         tax_groups[tax_key] += line.price_subtotal
 
+                # the deduction only matches a down payment line with the same taxes: withdrawing
+                # a tax group the down payment was not invoiced with would deduct 0 and leave the
+                # customer paying again for gathered goods
+                downpayment_tax_keys = {
+                    frozenset(line.sale_line_ids.tax_id.ids) for line in downpayment_lines if line.sale_line_ids
+                }
+                if uncovered_keys := tax_groups.keys() - downpayment_tax_keys:
+                    uncovered_taxes = self.env["account.tax"].browse(
+                        {tax_id for key in uncovered_keys for tax_id in key}
+                    )
+                    raise ValidationError(
+                        _(
+                            "The gathering down payment of %(orders)s was not invoiced with these taxes:"
+                            " %(taxes)s.\n\nThe products being withdrawn would be deducted as 0 and the"
+                            " customer would pay for them twice. Withdraw products with the same taxes as"
+                            " the down payment, or invoice a new down payment that covers them.",
+                            orders=", ".join(downpayment_lines.sale_line_ids.order_id.mapped("name")),
+                            taxes=", ".join(uncovered_taxes.mapped("name")) or _("no taxes"),
+                        )
+                    )
+
                 for downpayment_line in downpayment_lines:
                     if downpayment_line.sale_line_ids:
                         downpayment_tax_key = frozenset(downpayment_line.sale_line_ids.tax_id.ids)
