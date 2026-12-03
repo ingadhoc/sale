@@ -47,9 +47,15 @@ URL forms
 The ``-`` placeholder means "default company". On a multi-company database
 the bare URL resolves to the website's company, which is not necessarily the
 one being configured: use the *Open Price Checker* button in the settings to
-get the URL of the right company. Any invalid id, archived
-company / pricelist, or pricelist that doesn't belong to the company
-returns **404**.
+get the URL of the right company. The override only accepts the company's
+configured pricelist and pricelists with *Show in Price Checker* checked. Any
+invalid id, archived company / pricelist, pricelist that doesn't belong to the
+company or that is not enabled for the checker returns **404**.
+
+The page carries a signed token, valid for 24 hours, with its company and
+pricelist. Barcode lookups are only answered with that token; when it expires,
+the page reloads itself. Product images are served through signed URLs that
+the lookup returns, so they can't be fetched by product id.
 
 Configuration
 =============
@@ -59,6 +65,10 @@ Configuration
    Sales Price. The setting only shows when *Pricelists* is enabled. The
    *Open Price Checker* button next to it opens the checker of the company
    being configured.
+
+#. *Pricelist form* — *Show in Price Checker* allows passing that pricelist in
+   the URL (override). Unchecked by default: only the configured pricelist is
+   public.
 
 #. *Products list view* — optional column *Show in Price Checker* (default
    ``True``) to hide / show products in the checker.
