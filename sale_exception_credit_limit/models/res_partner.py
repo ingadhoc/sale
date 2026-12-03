@@ -89,13 +89,6 @@ class ResPartner(models.Model):
                     # qty_to_invoice only considers lines ready to be invoiced according to the invoicing policy,
                     # while not_invoiced considers all lines regardless of delivery or readiness.
                     not_invoiced = line.product_uom_qty - line.qty_invoiced
-                    if rec.env["sale.order.line"]._fields.get("quantity_returned"):
-                        # quantity_returned is always positive: apply it in the direction of the line and clamp,
-                        # so a return brings the pending quantity closer to zero but never past it.
-                        if line.product_uom_qty >= 0:
-                            not_invoiced = max(not_invoiced - line.quantity_returned, 0.0)
-                        else:
-                            not_invoiced = min(not_invoiced + line.quantity_returned, 0.0)
                     price = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
                     taxes = line.tax_ids.compute_all(
                         price,

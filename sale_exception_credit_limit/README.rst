@@ -43,7 +43,7 @@ Usage
 To use this module, you need to:
 
 #. When you confirm a sale order, the credit taken by the customer, including this order, is checked against its credit limit. Over the limit, the order is not confirmed and the exception is shown.
-#. 'Credit Taken' adds up the customer debt, the draft customer invoices and what is still pending to invoice on confirmed sale orders. Orders closed with a forced invoicing status are left out, a returned quantity never leaves more pending than there was, and a draft credit note subtracts.
+#. 'Credit Taken' adds up the customer debt, the draft customer invoices and what is still pending to invoice on confirmed sale orders. Orders closed with a forced invoicing status are left out, and a draft credit note subtracts. A returned quantity is not discounted: what came back is pending to deliver again until someone cancels the remaining quantity, and only then does the order stop taking that credit.
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
