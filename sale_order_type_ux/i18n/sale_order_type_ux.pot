@@ -136,11 +136,6 @@ msgid "Company"
 msgstr ""
 
 #. module: sale_order_type_ux
-#: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__company_not_active
-msgid "Company Not Active"
-msgstr ""
-
-#. module: sale_order_type_ux
 #: model_terms:ir.ui.view,arch_db:sale_order_type_ux.sale_order_type_form_view
 msgid "Company and numbering of the order."
 msgstr ""
@@ -201,6 +196,11 @@ msgstr ""
 #. module: sale_order_type_ux
 #: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__invoice_company_id
 msgid "Invoice Company"
+msgstr ""
+
+#. module: sale_order_type_ux
+#: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__invoice_company_not_active
+msgid "Invoice Company Not Active"
 msgstr ""
 
 #. module: sale_order_type_ux
@@ -297,16 +297,15 @@ msgstr ""
 #. module: sale_order_type_ux
 #: model_terms:ir.ui.view,arch_db:sale_order_type_ux.sale_order_type_form_view
 msgid ""
-"The company of this type is not active in your company selector, so its "
-"journals cannot be loaded. Activate it in the selector (top right) to choose"
-" one."
+"The invoice company of this type is not active in your company selector, so"
+" its journals cannot be loaded. Activate it in the selector (top right) to"
+" choose one."
 msgstr ""
 
 #. module: sale_order_type_ux
-#: model:ir.model.fields,help:sale_order_type_ux.field_sale_order_type__company_not_active
+#: model:ir.model.fields,help:sale_order_type_ux.field_sale_order_type__invoice_company_not_active
 msgid ""
-"The company or the invoice company of the type is not active in the company "
-"selector."
+"The invoice company of the type is not active in the company selector."
 msgstr ""
 
 #. module: sale_order_type_ux

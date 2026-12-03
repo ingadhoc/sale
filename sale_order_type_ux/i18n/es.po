@@ -144,11 +144,6 @@ msgid "Company"
 msgstr "Empresa"
 
 #. module: sale_order_type_ux
-#: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__company_not_active
-msgid "Company Not Active"
-msgstr "Empresa no activa"
-
-#. module: sale_order_type_ux
 #: model_terms:ir.ui.view,arch_db:sale_order_type_ux.sale_order_type_form_view
 msgid "Company and numbering of the order."
 msgstr "Empresa y numeración del pedido."
@@ -211,6 +206,11 @@ msgstr "Notas internas sobre este tipo de pedido"
 #: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__invoice_company_id
 msgid "Invoice Company"
 msgstr "Empresa de facturación"
+
+#. module: sale_order_type_ux
+#: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__invoice_company_not_active
+msgid "Invoice Company Not Active"
+msgstr "Empresa de facturación no activa"
 
 #. module: sale_order_type_ux
 #: model:ir.model.fields,field_description:sale_order_type_ux.field_sale_order_type__journal_id
@@ -313,22 +313,21 @@ msgstr "Regla de inventario"
 #. module: sale_order_type_ux
 #: model_terms:ir.ui.view,arch_db:sale_order_type_ux.sale_order_type_form_view
 msgid ""
-"The company of this type is not active in your company selector, so its "
-"journals cannot be loaded. Activate it in the selector (top right) to choose"
-" one."
+"The invoice company of this type is not active in your company selector, so"
+" its journals cannot be loaded. Activate it in the selector (top right) to"
+" choose one."
 msgstr ""
-"La empresa de este tipo no está activa en su selector de empresas, por eso "
-"no se pueden cargar sus diarios. Actívela en el selector (arriba a la "
-"derecha) para elegir uno."
+"La empresa de facturación de este tipo no está activa en su selector de "
+"empresas, por eso no se pueden cargar sus diarios. Actívela en el selector "
+"(arriba a la derecha) para elegir uno."
 
 #. module: sale_order_type_ux
-#: model:ir.model.fields,help:sale_order_type_ux.field_sale_order_type__company_not_active
+#: model:ir.model.fields,help:sale_order_type_ux.field_sale_order_type__invoice_company_not_active
 msgid ""
-"The company or the invoice company of the type is not active in the company "
-"selector."
+"The invoice company of the type is not active in the company selector."
 msgstr ""
-"La empresa o la empresa de facturación del tipo no está activa en el "
-"selector de empresas."
+"La empresa de facturación del tipo no está activa en el selector de "
+"empresas."
 
 #. module: sale_order_type_ux
 #. odoo-python
