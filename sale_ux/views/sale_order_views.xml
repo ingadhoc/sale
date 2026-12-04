@@ -49,6 +49,10 @@
             </button>
             <field name="partner_id" position="after">
                 <field name="commercial_partner_id" invisible="1"/>
+                <field name="partner_shipping_domain" invisible="1"/>
+            </field>
+            <field name="partner_shipping_id" position="attributes">
+                <attribute name="domain">partner_shipping_domain</attribute>
             </field>
             <!-- <field name="analytic_account_id" position="attributes">
                 <attribute name="domain">['|',('partner_id','=',False), ('commercial_partner_id','=',commercial_partner_id)]</attribute>
