@@ -9,8 +9,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-15 19:25+0000\n"
-"PO-Revision-Date: 2026-01-13 22:10+0000\n"
+"POT-Creation-Date: 2026-12-04 13:42+0000\n"
+"PO-Revision-Date: 2026-12-04 13:42+0000\n"
 "Last-Translator: Nicolas Col <nco@adhoc.inc>\n"
 "Language-Team: Spanish <https://translation.dev-adhoc.com/projects/sale-19-0/"
 "sale-19-0-sale_ux/es/>\n"
@@ -150,7 +150,7 @@ msgstr "Cancelar presupuestos viejos"
 #. module: sale_ux
 #: model:ir.model,name:sale_ux.model_sale_mass_cancel_orders
 msgid "Cancel multiple quotations"
-msgstr ""
+msgstr "Cancelar varias cotizaciones"
 
 #. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_sale_order_analytic_wizard__select_all
@@ -201,6 +201,11 @@ msgstr "Crear cuenta analitica sin empresa"
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
 msgid "Create Date"
 msgstr "Fecha de creación"
+
+#. module: sale_ux
+#: model:ir.model,website_form_label:sale_ux.model_res_partner
+msgid "Create a Customer"
+msgstr "Crear un cliente"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_analytic_wizard__create_uid
@@ -257,6 +262,11 @@ msgid "Deduct Price-Included Taxes"
 msgstr "Deducir impuestos incluidos en el precio"
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_id
+msgid "Delivery Address"
+msgstr "Dirección de entrega"
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
 msgid "Delivery Date:"
 msgstr "Fecha de Entrega:"
@@ -302,6 +312,13 @@ msgid "Do not send notes to invoices"
 msgstr "No llevar las notas a las facturas."
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Domain applied to the delivery address field on the order form."
+msgstr ""
+"Dominio que se aplica al campo de dirección de entrega en el formulario de la "
+"orden."
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_advance_payment_inv__amount_total
 msgid "Down Payment Amount With Taxes"
 msgstr "Monto del anticipo con impuestos"
@@ -326,11 +343,6 @@ msgstr "Lista de precios efectiva"
 #: model:ir.model.fields,help:sale_ux.field_res_config_settings__cancel_old_quotations
 msgid "Enable automatic cancellation of old quotations."
 msgstr "Habilitar la cancelación automática de cotizaciones antiguas."
-
-#. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "End Date"
-msgstr "Fecha de finalización"
 
 #. module: sale_ux
 #: model:ir.model,name:sale_ux.model_account_fiscal_position
@@ -428,6 +440,11 @@ msgid "Internal Notes..."
 msgstr "Notas Internas..."
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_invoice_id
+msgid "Invoice Address"
+msgstr "Dirección de factura"
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Invoice Lines"
 msgstr "Líneas de la factura"
@@ -523,6 +540,26 @@ msgid "Number of days to keep quotations before cancelling them."
 msgstr "Número de días para mantener las cotizaciones antes de cancelarlas."
 
 #. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order. Leave it off to be able to "
+"deliver to a third party, for example a drop shipping."
+msgstr ""
+"Ofrecer solo las direcciones del cliente (y de su empresa matriz) al elegir "
+"la dirección de entrega en una orden de venta. Dejarlo desactivado para poder "
+"entregar a un tercero, por ejemplo en un drop shipping."
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid ""
+"Offer only the customer's own addresses when choosing the delivery address "
+"on a sales order."
+msgstr ""
+"Ofrecer solo las direcciones propias del cliente al elegir la dirección de "
+"entrega en una orden de venta."
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_product_product__only_packagings
 #: model:ir.model.fields,field_description:sale_ux.field_product_template__only_packagings
 msgid "Only Packagings"
@@ -561,6 +598,11 @@ msgstr "Fecha de pedido"
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Originator Tax"
 msgstr "Impuesto del originador"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Partner Shipping Domain"
+msgstr "Dominio de la dirección de entrega"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order__payment_term_id
@@ -646,6 +688,11 @@ msgstr "Informes"
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Residual"
 msgstr "Remanente"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid "Restrict delivery address to the customer"
+msgstr "Restringir la dirección de entrega al cliente"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_form
@@ -789,11 +836,6 @@ msgid ""
 msgstr ""
 "Si marca esta opción y hay un valor definido en las \"notas internas\", el "
 "mismo se va a copiar en las facturas que se generen desde esta venta."
-
-#. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "Start Date"
-msgstr "Fecha de inicio"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
@@ -966,23 +1008,3 @@ msgstr "No puedes modificar pedidos de venta ya bloqueados."
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sale_order_global_discount_wizard_form
 msgid "or"
 msgstr "o"
-
-#~ msgid ""
-#~ "Unable to cancel this sale order. You must first cancel related bills and "
-#~ "pickings."
-#~ msgstr ""
-#~ "No se puede cancelar esta orden de venta. Primero debe cancelar las "
-#~ "facturas y transferencias relacionados."
-
-#~ msgid "Create a Customer"
-#~ msgstr "Crear un cliente"
-
-#~ msgid ""
-#~ "By default, Odoo only allows to choose users who have sales permission in "
-#~ "sales orders and only internal users in the sales' teams . This option "
-#~ "enables to choose, in both places, users of any type (internal or portal)"
-#~ msgstr ""
-#~ "Por defecto, Odoo sólo permite elegir usuarios que tengan permiso de "
-#~ "ventas en pedidos de venta y sólo usuarios internos en los equipos de "
-#~ "ventas. Esta opción permite elegir, en ambos lugares, usuarios de "
-#~ "cualquier tipo (interno o portal)."
