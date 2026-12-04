@@ -25,7 +25,7 @@ class TestSaleExceptionPrint(TransactionCase):
                 "name": "Blocks printing",
                 "model": "sale.order",
                 "exception_type": "by_py_code",
-                "code": "failed = self.client_order_ref == 'block-print'",
+                "code": "failed = self.client_order_ref in ('block-print', 'block-both')",
                 "block_print": True,
                 "sequence": 10,
             }
@@ -35,7 +35,7 @@ class TestSaleExceptionPrint(TransactionCase):
                 "name": "Blocks confirmation only",
                 "model": "sale.order",
                 "exception_type": "by_py_code",
-                "code": "failed = self.client_order_ref == 'block-confirm'",
+                "code": "failed = self.client_order_ref in ('block-confirm', 'block-both')",
                 "sequence": 20,
             }
         )
@@ -62,7 +62,7 @@ class TestSaleExceptionPrint(TransactionCase):
 
         with self.subTest("a rule that does not block printing lets it through"):
             order = self._new_order("block-confirm")
-            self.assertFalse(order.detect_print_exceptions())
+            self.assertEqual(order.detect_print_exceptions(), self.confirm_rule.ids)
 
         with self.subTest("a confirmation exception does not stop printing"):
             order = self._new_order("no-rule")
@@ -79,17 +79,32 @@ class TestSaleExceptionPrint(TransactionCase):
             order.ignore_exception = True
             self.assertFalse(order.detect_print_exceptions())
 
-    def test_wizard_ignores_the_print_exceptions_only(self):
-        """Ignoring from the print popup does not ignore nor confirm the order."""
-        order = self._new_order("block-print")
-        order.exception_ids = self.print_rule
+    def test_print_popup_lists_every_exception(self):
+        """The popup of an order that breaks both rules lists them together."""
+        order = self._new_order("block-both")
+        # No assertRaises here: its savepoint would roll back the exceptions
+        # stored by detect_exceptions, which shares this transaction in tests.
+        try:
+            order.detect_print_exceptions()
+        except BaseExceptionError:
+            pass
+        self.assertEqual(order.exception_ids, self.print_rule | self.confirm_rule)
+
+    def test_wizard_ignores_every_exception(self):
+        """Ignoring from the print popup stops blocking the order for good."""
+        order = self._new_order("block-both")
+        order.exception_ids = self.print_rule | self.confirm_rule
         action = order.with_context(print_exceptions=True).action_popup_exceptions()
         wizard = self.env["sale.exception.confirm"].with_context(**action["context"]).create({"ignore": True})
         self.assertEqual(wizard.related_model_id, order)
         wizard.action_confirm()
-        self.assertTrue(order.ignore_exception_print)
-        self.assertFalse(order.ignore_exception)
+        self.assertTrue(order.ignore_exception)
+        # Ignoring from the popup does not confirm the order
         self.assertEqual(order.state, "draft")
+        # Neither printing nor confirming blocks it any more
+        self.assertFalse(order.detect_print_exceptions())
+        order.action_confirm()
+        self.assertEqual(order.state, "sale")
 
     def test_print_popup_does_not_depend_on_the_company_setting(self):
         """The print flow always pops up, the confirmation one obeys the setting."""

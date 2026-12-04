@@ -29,7 +29,11 @@ class SaleOrder(models.Model):
         return super().action_share()
 
     def detect_print_exceptions(self):
-        """Detect the exceptions that block printing the considered sale orders.
+        """Detect every exception of the considered sale orders.
+
+        The popup lists them all, not only the ones that block printing: the
+        user resolves or ignores the order's exceptions in one go. Printing
+        is only stopped when one of them blocks it.
 
         The new base_exception stores the exceptions in a separate
         transaction and raises BaseExceptionError instead of returning them,

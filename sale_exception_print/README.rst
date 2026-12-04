@@ -36,9 +36,11 @@ Usage
 
 To use this module, you need to:
 
-#. Before printing, sending, sharing or previewing a quotation, the rules marked
-   as *Block Send Quotation* are checked, and the exceptions pop up instead of
-   the action. Ignoring them from that popup only ignores them for printing.
+#. Before printing, sending, sharing or previewing a quotation, the exceptions
+   of the order are checked and pop up instead of the action. Only the rules
+   marked as *Block Send Quotation* stop it, but the popup lists every
+   exception of the order. Ignoring them from that popup ignores them all:
+   neither printing nor confirming blocks the order afterwards.
 
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
