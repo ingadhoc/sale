@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-15 19:25+0000\n"
-"PO-Revision-Date: 2026-09-15 19:25+0000\n"
+"POT-Creation-Date: 2026-12-04 13:41+0000\n"
+"PO-Revision-Date: 2026-12-04 13:41+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -155,6 +155,7 @@ msgstr ""
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_account_analytic_account__commercial_partner_id
+#: model:ir.model.fields,field_description:sale_ux.field_saas_database__commercial_partner_id
 msgid "Commercial Partner"
 msgstr ""
 
@@ -186,6 +187,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
 msgid "Create Date"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model,website_form_label:sale_ux.model_res_partner
+msgid "Create a Customer"
 msgstr ""
 
 #. module: sale_ux
@@ -241,6 +247,11 @@ msgid "Deduct Price-Included Taxes"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_id
+msgid "Delivery Address"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
 msgid "Delivery Date:"
 msgstr ""
@@ -286,6 +297,11 @@ msgid "Do not send notes to invoices"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Domain applied to the delivery address field on the order form."
+msgstr ""
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_advance_payment_inv__amount_total
 msgid "Down Payment Amount With Taxes"
 msgstr ""
@@ -309,11 +325,6 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_res_config_settings__cancel_old_quotations
 msgid "Enable automatic cancellation of old quotations."
-msgstr ""
-
-#. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "End Date"
 msgstr ""
 
 #. module: sale_ux
@@ -410,6 +421,11 @@ msgid "Internal Notes..."
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_invoice_id
+msgid "Invoice Address"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Invoice Lines"
 msgstr ""
@@ -498,6 +514,21 @@ msgid "Number of days to keep quotations before cancelling them."
 msgstr ""
 
 #. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order. Leave it off to be able to "
+"deliver to a third party, for example a drop shipping."
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid ""
+"Offer only the customer's own addresses when choosing the delivery address "
+"on a sales order."
+msgstr ""
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_product_product__only_packagings
 #: model:ir.model.fields,field_description:sale_ux.field_product_template__only_packagings
 msgid "Only Packagings"
@@ -534,6 +565,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Originator Tax"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Partner Shipping Domain"
 msgstr ""
 
 #. module: sale_ux
@@ -619,6 +655,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Residual"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid "Restrict delivery address to the customer"
 msgstr ""
 
 #. module: sale_ux
@@ -757,11 +798,6 @@ msgid ""
 msgstr ""
 
 #. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "Start Date"
-msgstr ""
-
-#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
 msgid "Status"
 msgstr ""
@@ -894,6 +930,7 @@ msgstr ""
 
 #. module: sale_ux
 #. odoo-python
+#: code:addons/sale_ux/models/sale_order.py:0
 #: code:addons/sale_ux/models/sale_order_line.py:0
 msgid "You cannot add lines to blocked sale orders."
 msgstr ""
