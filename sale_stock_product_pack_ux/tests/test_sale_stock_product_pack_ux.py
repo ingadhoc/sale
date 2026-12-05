@@ -1,3 +1,4 @@
+from odoo import Command
 from odoo.addons.sale_product_pack.tests.common import TestSaleProductPackBase
 
 
@@ -78,3 +79,40 @@ class TestSaleStockProductPackUx(TestSaleProductPackBase):
         # No explicit invalidate/recompute call here: this must reflect the
         # return through normal field dependency tracking alone.
         self.assertEqual(pack_line.quantity_returned, 1.0)
+
+    def test_quantity_returned_pack_with_service_component(self):
+        """A consumable pack whose only component is a service is returned
+        through its own moves: the component must not reset it to 0."""
+        service = self.env["product.product"].create(
+            {"name": "Pack service component", "type": "service", "company_id": self.company.id}
+        )
+        pack = self.env["product.product"].create(
+            {
+                "name": "Consumable pack with service",
+                "company_id": self.company.id,
+                "type": "consu",
+                "pack_ok": True,
+                "pack_type": "detailed",
+                "pack_component_price": "totalized",
+                "pack_line_ids": [Command.create({"product_id": service.id, "quantity": 1.5})],
+            }
+        )
+        pack_line = self._add_so_line(product=pack)
+        sale = self.sale_order
+        # sale_exception can turn action_confirm() into a no-op.
+        if "ignore_exception" in sale._fields:
+            sale.ignore_exception = True
+        sale.action_confirm()
+        self.assertEqual(sale.state, "sale", "action_confirm did not confirm the order.")
+        self.assertEqual(pack_line.pack_child_line_ids.product_id, service)
+        picking = sale.picking_ids
+        self.assertEqual(picking.move_ids.product_id, pack)
+        picking.move_ids.quantity = 1
+        picking.move_ids.picked = True
+        picking.button_validate()
+        self.assertEqual(picking.state, "done")
+
+        self._create_return_moves(picking.move_ids, {pack: 1.0})
+
+        self.assertEqual(pack_line.quantity_returned, 1.0)
+        self.assertEqual(pack_line.qty_to_invoice, 0.0)
