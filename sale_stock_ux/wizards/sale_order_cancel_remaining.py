@@ -14,6 +14,6 @@ class TaskStopRunningTimersConfirmation(models.TransientModel):
         return self.env["sale.order"].browse(self.env.context.get("active_ids", [])).mapped("order_line")
 
     def action_confirm(self):
-        self.sale_order_line_ids.filtered(lambda x: x.delivery_status == "to deliver").with_context(
-            cancel_from_order=True
-        ).button_cancel_remaining()
+        self.sale_order_line_ids.filtered(
+            lambda x: x.delivery_status == "to deliver" and x.product_id.type != "service"
+        ).with_context(cancel_from_order=True).button_cancel_remaining()

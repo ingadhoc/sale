@@ -2,6 +2,7 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -89,6 +90,8 @@ class TestReturnExchangeDemand(TransactionCase):
         self._validate(exchange)
         self.assertEqual(line.qty_delivered, 10.0)
         self.assertEqual(line.delivery_status, "full")
+        self.assertEqual(line.quantity_returned, 0.0, "Lo cambiado no queda como devuelto.")
+        self.assertFalse(order.with_returns)
 
     def _increase_after_exchange(self, validate_exchange):
         order = self._new_order(qty=10)
@@ -127,3 +130,208 @@ class TestReturnExchangeDemand(TransactionCase):
 
     def test_increase_with_pending_exchange_delivers(self):
         self._increase_after_exchange(validate_exchange=False)
+
+    def test_cancel_remaining_keeps_pending_exchange(self):
+        """Cancelar remanente con un cambio sin entregar no baja lo que el cambio va a entregar."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+        self._validate(returned)
+        exchange = self.env["stock.picking"].browse(returned.action_exchange()["res_id"])
+        moves_before = line.move_ids
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.product_uom_qty, 10.0)
+        self.assertFalse(
+            line.move_ids - moves_before, "No debe crear una recepción por lo que el cambio va a entregar."
+        )
+        self._validate(exchange)
+        self.assertEqual(line.qty_delivered, 10.0)
+        self.assertEqual(line.qty_to_invoice, 10.0)
+
+    def test_cancel_remaining_after_return(self):
+        """Sin cambio, cancelar remanente deja la cantidad en lo entregado."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        self._validate(self._return(delivery, qty=6))
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(line.qty_to_invoice, 4.0)
+        self.assertEqual(line.delivery_status, "full")
+        self.assertIn(self.product.name, order.message_ids[0].body)
+
+    def test_return_from_old_exchange_counts(self):
+        """Una devolución hecha desde una reposición de 19 (marcada como cambio) resta de lo entregado."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        delivery.move_ids.is_exchange_move = True
+        returned = self._return(delivery, qty=3)
+        self.assertFalse(returned.move_ids.is_exchange_move, "La devolución de 20 no hereda la marca de cambio.")
+        self._validate(returned)
+        returned.move_ids.is_exchange_move = True
+        delivery.move_ids.is_exchange_move = False
+        line._compute_qty_delivered()
+        self.assertEqual(line.qty_delivered, 7.0)
+
+    def test_cancel_remaining_keeps_pending_kit_exchange(self):
+        """Kit: el cambio pendiente se cuenta en kits completos a partir de los componentes."""
+        if "mrp.bom" not in self.env:
+            self.skipTest("mrp is not installed")
+        kit = self.env["product.product"].create(
+            {"name": "Test Return Kit", "type": "consu", "invoice_policy": "order"}
+        )
+        self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": kit.product_tmpl_id.id,
+                "type": "phantom",
+                "bom_line_ids": [(0, 0, {"product_id": self.product.id, "product_qty": 2})],
+            }
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [(0, 0, {"product_id": kit.id, "product_uom_qty": 2, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=2)
+        self._validate(returned)
+        exchange = self.env["stock.picking"].browse(returned.action_exchange()["res_id"])
+
+        line.button_cancel_remaining()
+
+        self.assertEqual(line.product_uom_qty, 2.0)
+        self._validate(exchange)
+        self.assertEqual(line.qty_delivered, 2.0)
+        self.assertEqual(line.qty_to_invoice, 2.0)
+
+    def test_cancel_remaining_never_raises_nor_goes_negative(self):
+        """Dos cambios sobre la misma devolución no suben lo pedido, y dos devoluciones de todo no lo dejan negativo."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+        self._validate(returned)
+        returned.action_exchange()
+        returned.action_exchange()
+
+        line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 10.0)
+
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        self._validate(self._return(delivery, qty=10))
+        self._validate(self._return(delivery, qty=10))
+
+        line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 0.0)
+
+    def test_mass_cancel_remaining_skips_services(self):
+        """La cancelación masiva no toca las líneas de servicio."""
+        service = self.env["product.product"].create(
+            {"name": "Test Return Service", "type": "service", "invoice_policy": "order"}
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [
+                    (0, 0, {"product_id": self.product.id, "product_uom_qty": 10, "price_unit": 100.0}),
+                    (0, 0, {"product_id": service.id, "product_uom_qty": 1, "price_unit": 500.0}),
+                ],
+            }
+        )
+        order.action_confirm()
+        delivery = order.picking_ids
+        self._validate(delivery)
+        self._validate(self._return(delivery, qty=10))
+
+        wizard = self.env["sale.order.cancel.remaining"].with_context(active_ids=order.ids).create({})
+        wizard.action_confirm()
+
+        self.assertEqual(order.order_line.filtered(lambda line: line.product_id == self.product).product_uom_qty, 0.0)
+        self.assertEqual(order.order_line.filtered(lambda line: line.product_id == service).product_uom_qty, 1.0)
+
+    def test_cancel_remaining_blocked_by_open_return(self):
+        """Con una devolución sin validar, cancelar remanente pide validarla o cancelarla primero."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+
+        with self.assertRaises(UserError):
+            line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 10.0)
+
+        returned.action_cancel()
+        line.button_cancel_remaining()
+        self.assertEqual(
+            line.product_uom_qty, 10.0, "Sin devoluciones ni nada pendiente, no hay remanente que cancelar."
+        )
+
+    def _validate_return(self, returned, close=None):
+        """Validate a return as the user does; close=None returns the question it asks."""
+        res = returned.button_validate()
+        if close is None:
+            return res
+        self.assertEqual(res["res_model"], "sale.return.close")
+        wizard = self.env["sale.return.close"].with_context(**res["context"]).create({})
+        return wizard.action_close() if close else wizard.action_keep()
+
+    def test_return_asks_to_close_the_sale(self):
+        """Al validar una devolución se elige si la venta se cierra por lo entregado o queda pendiente."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+
+        self._validate_return(returned, close=True)
+
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(line.qty_to_invoice, 4.0)
+        self.assertEqual(line.delivery_status, "full")
+
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+
+        self._validate_return(returned, close=False)
+
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 10.0)
+        self.assertEqual(line.delivery_status, "to deliver")
+
+    def test_return_with_exchange_does_not_ask(self):
+        """Si ya se apretó Cambio, la devolución se valida sin preguntar y la venta no se toca."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=3)
+        returned.action_confirm()
+        returned.action_exchange()
+
+        res = self._validate_return(returned)
+
+        self.assertNotEqual(isinstance(res, dict) and res.get("res_model"), "sale.return.close")
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(line.product_uom_qty, 10.0)

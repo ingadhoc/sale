@@ -115,11 +115,6 @@ msgid ""
 msgstr ""
 
 #. module: sale_stock_ux
-#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_line__all_qty_delivered
-msgid "All Delivered"
-msgstr "Todo entregado"
-
-#. module: sale_stock_ux
 #: model:ir.model.fields,help:sale_stock_ux.field_sale_order__delivery_status
 msgid ""
 "Blue: Not Delivered/Started\n"
@@ -132,6 +127,7 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_order_cancel_remaining_form
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -166,11 +162,13 @@ msgstr "Confirmado"
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__create_uid
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__create_uid
 msgid "Created by"
 msgstr "Creado por"
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__create_date
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__create_date
 msgid "Created on"
 msgstr "Creado en"
 
@@ -185,15 +183,12 @@ msgstr "Estado de la entrega"
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_line__display_name
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_forecasted_product_product__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_move__display_name
+#: model:ir.model.fields,field_description:sale_stock_ux.field_stock_picking__display_name
 msgid "Display Name"
 msgstr "Mostrar nombre"
-
-#. module: sale_stock_ux
-#: model:ir.model.fields,help:sale_stock_ux.field_sale_order_line__all_qty_delivered
-msgid "Everything delivered without discounting the returns"
-msgstr "Todo entregado sin descontar las devoluciones."
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order__force_delivery_status
@@ -223,8 +218,10 @@ msgstr "Completamente Entregado"
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_line__id
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_forecasted_product_product__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_move__id
+#: model:ir.model.fields,field_description:sale_stock_ux.field_stock_picking__id
 msgid "ID"
 msgstr "ID (identificación)"
 
@@ -235,11 +232,13 @@ msgstr "Es movimiento de intercambio"
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__write_uid
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__write_uid
 msgid "Last Updated by"
 msgstr "Ultima Actualización por"
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__write_date
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__write_date
 msgid "Last Updated on"
 msgstr "Ultima Actualización en"
 
@@ -300,6 +299,7 @@ msgid "Returned Quantity"
 msgstr "Cantidad devuelta"
 
 #. module: sale_stock_ux
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__sale_order_ids
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_move_form
 msgid "Sale Order"
 msgstr "Pedido de venta"
@@ -377,8 +377,8 @@ msgid ""
 "moves. This can not be undone. Are you sure you want to continue?"
 msgstr ""
 "Esto establecerá una cantidad de línea igual a la cantidad de entrega y "
-"cancelará los movimientos restantes. Esto no se puede deshacer. Estás seguro "
-"de que quieres continuar?"
+"cancelará los movimientos restantes. Esto no se puede deshacer. Estás seguro"
+" de que quieres continuar?"
 
 #. module: sale_stock_ux
 #: model:ir.model.fields.selection,name:sale_stock_ux.selection__sale_order_line__delivery_status__to_deliver
@@ -420,3 +420,68 @@ msgid ""
 msgstr ""
 "¡Está reduciendo la cantidad pedida! Recomendamos usar el botón para "
 "cancelar remanente y luego establecer la cantidad deseada."
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid ""
+"<strong>Close the sale</strong>: the customer keeps what is left. The "
+"ordered quantity is set to the delivered quantity, so the returned products "
+"are not invoiced (or a credit note is pending if they were)."
+msgstr ""
+"<strong>Cerrar la venta</strong>: el cliente se queda con lo que tiene. La "
+"cantidad pedida pasa a ser la entregada, así que lo devuelto no se factura "
+"(o queda una nota de crédito pendiente si ya estaba facturado)."
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid ""
+"<strong>Keep pending</strong>: the returned products will be delivered "
+"again. The sale stays to deliver and to invoice for the ordered quantity."
+msgstr ""
+"<strong>Dejar pendiente</strong>: lo devuelto se va a volver a entregar. La "
+"venta queda para entregar y para facturar por la cantidad pedida."
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid "Close the sale"
+msgstr "Cerrar la venta"
+
+#. module: sale_stock_ux
+#: model:ir.model,name:sale_stock_ux.model_sale_return_close
+msgid "Close the sale on a customer return"
+msgstr "Cerrar la venta en una devolución del cliente"
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/stock_picking.py:0
+msgid "Customer return"
+msgstr "Devolución del cliente"
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid "Keep pending"
+msgstr "Dejar pendiente"
+
+#. module: sale_stock_ux
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__picking_ids
+msgid "Picking"
+msgstr "Transferencia"
+
+#. module: sale_stock_ux
+#: model:ir.model,name:sale_stock_ux.model_stock_picking
+msgid "Transfer"
+msgstr "Transferencia"
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/sale_order_line.py:0
+msgid ""
+"Validate or cancel these returns before cancelling the remaining quantity: "
+"%s"
+msgstr ""
+"Valide o cancele estas devoluciones antes de cancelar el remanente: %s"
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid "Will the returned products be delivered again to the customer?"
+msgstr "¿Lo devuelto se le va a volver a entregar al cliente?"

@@ -57,7 +57,6 @@ class SaleOrder(models.Model):
         "order_line.price_unit",
         "order_line.product_uom_qty",
         "order_line.is_downpayment",
-        "order_line.quantity_returned",
         "order_line.invoice_lines.parent_state",
         "order_line.invoice_lines.quantity",
     )
@@ -102,7 +101,7 @@ class SaleOrder(models.Model):
                 total_amount += line.tax_ids.compute_all(
                     price_reduce,
                     currency=line.currency_id,
-                    quantity=line.product_uom_qty - line.quantity_returned,
+                    quantity=line.product_uom_qty,
                     product=line.product_id,
                     partner=line.order_id.partner_shipping_id,
                 )["total_included"]
