@@ -21,6 +21,12 @@ class SaleOrderLine(models.Model):
         else:
             return super()._prepare_base_line_for_taxes_computation(**kwargs)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines.order_id._check_gathering_single_tax()
+        return lines
+
     def write(self, vals):
         if "discount" in vals:
             gathering_lines = self.filtered(lambda x: x.is_gathering and x.order_id.state == "sale")
