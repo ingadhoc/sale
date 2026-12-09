@@ -65,7 +65,7 @@ class SaleOrder(models.Model):
         restrict = self.env["ir.config_parameter"].sudo().get_param("sale_ux.restrict_shipping_address") == "True"
         for order in self:
             # the view domain replaces the one of the field, so check_company goes here
-            domain = [("company_id", "in", [False, order.company_id.id])]
+            domain = list(self.env["res.partner"]._check_company_domain(order.company_id))
             if restrict and order.commercial_partner_id:
                 domain.append(("id", "child_of", order.commercial_partner_id.id))
             order.partner_shipping_domain = domain
