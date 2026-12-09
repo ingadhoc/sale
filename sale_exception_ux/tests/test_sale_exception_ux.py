@@ -130,3 +130,35 @@ class TestSaleExceptionUx(TransactionCase):
         order.action_ignore_exceptions()
         self.assertTrue(order.ignore_exception)
         self.assertEqual(order.state, "sale")
+        # The confirmation detects again, this time with the order already
+        # ignored, which leaves it out of every rule and clears the snapshot.
+        self.assertFalse(order.exception_ids)
+
+    def test_the_button_keeps_the_detection_in_its_own_transaction(self):
+        """The detection of the button never goes through a second connection.
+
+        base_exception stores what it detects through a connection of its own,
+        which does not see what this transaction wrote and waits on the rows it
+        locked: over HTTP the button died there. With `--test-enable` that
+        connection is not used at all, so `test_base_exception` is what brings
+        this path back, and `base_exception_no_rollback` is what keeps the
+        detection in the ongoing transaction.
+        """
+        self.line_rule.active = True
+        order = self._new_order("ignorable")
+        must_rollback = type(order)._must_rollback_on_exception
+        rollbacks = []
+
+        def spy(records):
+            rollbacks.append(must_rollback(records))
+            return rollbacks[-1]
+
+        with (
+            patch.object(type(order), "_must_rollback_on_exception", spy),
+            patch.object(type(order.order_line), "_must_rollback_on_exception", spy),
+        ):
+            order.with_context(test_base_exception=True).action_ignore_exceptions()
+        self.assertTrue(rollbacks, "no rule was evaluated")
+        self.assertNotIn(True, rollbacks)
+        self.assertTrue(order.ignore_exception)
+        self.assertEqual(order.state, "sale")

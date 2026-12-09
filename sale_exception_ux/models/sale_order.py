@@ -11,19 +11,29 @@ from odoo.exceptions import UserError
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    def _exceptions_in_this_transaction(self):
+        """Keep the detection of these orders in the ongoing transaction.
+
+        base_exception stores what it detects through a second database
+        connection, so that the exceptions survive the rollback it raises.
+        That connection does not see what this transaction has written and
+        waits on the rows it locked, so the button would either store a stale
+        state or never reach its commit. The recheck below already discarded
+        the blocking rules, so there is no rollback left to survive.
+        """
+        return {self._name: self.ids}
+
     def _recheck_exceptions(self):
         """Evaluate every rule right now and store what fails on the orders.
 
         ``exception_ids`` holds the result of the last detection, and an order
         with ``ignore_exception`` is left out of every detection that follows,
         so neither of them tells whether a blocking rule fails today.
-
-        Every rule is evaluated before anything is written. base_exception
-        stores what it detects on the order lines through a second database
-        connection, which would wait forever on an order this very transaction
-        had already written, and the request would never reach its commit.
         """
-        orders = self.with_context(recheck_ignored_exceptions=True)
+        orders = self.with_context(
+            recheck_ignored_exceptions=True,
+            base_exception_no_rollback=self._exceptions_in_this_transaction(),
+        )
         to_remove = defaultdict(self.browse)
         to_add = defaultdict(self.browse)
         for records in (orders, orders.order_line):
@@ -56,5 +66,8 @@ class SaleOrder(models.Model):
             )
         res = super().action_ignore_exceptions()
         # A confirmed order shows the alert too, and confirming it again fails.
-        self.filtered(lambda order: order.state in ("draft", "sent")).action_confirm()
+        to_confirm = self.filtered(lambda order: order.state in ("draft", "sent"))
+        to_confirm.with_context(
+            base_exception_no_rollback=to_confirm._exceptions_in_this_transaction()
+        ).action_confirm()
         return res
