@@ -64,6 +64,39 @@ class TestPartnerShippingDomain(SaleUxCommon):
         self.assertIn(other_branch, available)
         self.assertNotIn(self.branch_b, available)
 
+    def test_domain_keeps_the_addresses_of_the_parent_company(self):
+        """An order of a branch company still offers the addresses of its parent company."""
+        self.IrConfig.set_param("sale_ux.restrict_shipping_address", "False")
+        branch_company = self.env["res.company"].create(
+            {
+                "name": "Sale UX Branch Company",
+                "parent_id": self.env.company.id,
+            }
+        )
+        unrelated_company = self.env["res.company"].create({"name": "Sale UX Unrelated Company"})
+        parent_company_address = self.env["res.partner"].create(
+            {
+                "name": "Sale UX Customer A - Head Office Branch",
+                "type": "delivery",
+                "parent_id": self.partner_a.id,
+                "company_id": self.env.company.id,
+            }
+        )
+        unrelated_address = self.env["res.partner"].create(
+            {
+                "name": "Sale UX Customer A - Unrelated Branch",
+                "type": "delivery",
+                "parent_id": self.partner_a.id,
+                "company_id": unrelated_company.id,
+            }
+        )
+        order = self._create_sale_order(company_id=branch_company.id)
+
+        available = self._available_addresses(order)
+
+        self.assertIn(parent_company_address, available)
+        self.assertNotIn(unrelated_address, available)
+
     def test_domain_keeps_the_company_of_the_order(self):
         self.IrConfig.set_param("sale_ux.restrict_shipping_address", "True")
         other_company = self.env["res.company"].create({"name": "Sale UX Other Company"})
