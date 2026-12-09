@@ -9,8 +9,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-15 19:25+0000\n"
-"PO-Revision-Date: 2026-01-13 22:10+0000\n"
+"POT-Creation-Date: 2026-12-09 11:18+0000\n"
+"PO-Revision-Date: 2026-12-09 11:18+0000\n"
 "Last-Translator: Nicolas Col <nco@adhoc.inc>\n"
 "Language-Team: Spanish <https://translation.dev-adhoc.com/projects/sale-19-0/"
 "sale-19-0-sale_ux/es/>\n"
@@ -53,6 +53,19 @@ msgid "<strong>Sales</strong>"
 msgstr "<strong>Ventas</strong>"
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line_lost_reason__active
+msgid "Active"
+msgstr "Activo"
+
+#. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Adds a 'Sold' checkbox, an 'Unsold Quantity' column and its reason on "
+"quotation lines, to record what was quoted and not sold. Internal "
+"information: it is not shown on the printed quotation nor on the portal."
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
 msgid "Al confirmar ventas, crear un proyecto sin compañía."
 msgstr "Al confirmar ventas, crear un proyecto sin empresa."
@@ -89,6 +102,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sale_order_analytic_wizard_form
 msgid "Apply"
 msgstr ""
+
+#. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_lost_reason_view_form
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_lost_reason_view_search
+msgid "Archived"
+msgstr "Archivado"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_res_partner__specific_property_product_pricelist
@@ -150,7 +169,7 @@ msgstr "Cancelar presupuestos viejos"
 #. module: sale_ux
 #: model:ir.model,name:sale_ux.model_sale_mass_cancel_orders
 msgid "Cancel multiple quotations"
-msgstr ""
+msgstr "Cancelar varias cotizaciones"
 
 #. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_sale_order_analytic_wizard__select_all
@@ -201,6 +220,11 @@ msgstr "Crear cuenta analitica sin empresa"
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
 msgid "Create Date"
 msgstr "Fecha de creación"
+
+#. module: sale_ux
+#: model_terms:ir.actions.act_window,help:sale_ux.action_sale_order_line_lost_reason
+msgid "Create a new unsold reason"
+msgstr "Crear un nuevo motivo de no venta"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_analytic_wizard__create_uid
@@ -326,11 +350,6 @@ msgstr "Lista de precios efectiva"
 #: model:ir.model.fields,help:sale_ux.field_res_config_settings__cancel_old_quotations
 msgid "Enable automatic cancellation of old quotations."
 msgstr "Habilitar la cancelación automática de cotizaciones antiguas."
-
-#. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "End Date"
-msgstr "Fecha de finalización"
 
 #. module: sale_ux
 #: model:ir.model,name:sale_ux.model_account_fiscal_position
@@ -473,6 +492,16 @@ msgid "Lines"
 msgstr ""
 
 #. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
+msgid "Lines with a quantity quoted and not sold"
+msgstr "Líneas con una cantidad cotizada y no vendida"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__lost_qty_enabled
+msgid "Lost Qty Enabled"
+msgstr ""
+
+#. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_res_partner__specific_property_product_pricelist
 #: model:ir.model.fields,help:sale_ux.field_res_users__specific_property_product_pricelist
 msgid ""
@@ -494,6 +523,11 @@ msgstr "Mover notas internas a transferencias de stock y facturas"
 #, fuzzy
 msgid "Mover términos y condiciones a transferencias de stock y facturas"
 msgstr "Mover términos y condiciones a transferencias de stock y facturas"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line_lost_reason__name
+msgid "Name"
+msgstr "Nombre"
 
 #. module: sale_ux
 #. odoo-python
@@ -569,6 +603,11 @@ msgid "Originator Tax"
 msgstr "Impuesto del originador"
 
 #. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
+msgid "Partial Sales"
+msgstr "Ventas parciales"
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order__payment_term_id
 msgid "Payment Terms"
 msgstr "Condiciones de pago"
@@ -632,10 +671,46 @@ msgid "Qty"
 msgstr "Cant."
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order_line__lost_qty
+msgid ""
+"Quantity quoted to the customer but not sold, in the unit of measure of the "
+"line."
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order_line__quoted_qty
+msgid ""
+"Quantity quoted to the customer: the ordered quantity plus the unsold one. "
+"It is what the two columns share out while the quotation is edited."
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
 msgid "Quotations"
 msgstr "Presupuestos"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__quoted_qty
+msgid "Quoted Quantity"
+msgstr "Cantidad cotizada"
+
+#. module: sale_ux
+#: model_terms:ir.actions.act_window,help:sale_ux.action_sale_order_line_lost_reason
+msgid ""
+"Record why a quoted quantity was not sold: price, out of stock, the customer"
+" changed their mind."
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__group_lost_qty
+msgid "Register unsold quantities"
+msgstr "Registrar cantidades no vendidas"
+
+#. module: sale_ux
+#: model:res.groups,name:sale_ux.group_lost_qty
+msgid "Register unsold quantities on sale order lines"
+msgstr "Registrar cantidades no vendidas en las líneas de la orden de venta"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_product_product__image_sale_order
@@ -670,6 +745,11 @@ msgid "Sale Order Line"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model,name:sale_ux.model_sale_order_line_lost_reason
+msgid "Sale Order Line Lost Reason"
+msgstr "Motivo de no venta de la línea de la orden de venta"
+
+#. module: sale_ux
 #: model:ir.actions.act_window,name:sale_ux.action_sale_order_line_usability_tree
 #: model:ir.ui.menu,name:sale_ux.menu_sale_order
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_usability_tree
@@ -690,6 +770,11 @@ msgstr "Asistente de Descuento Global para Orden de Venta"
 #: model:ir.model,name:sale_ux.model_sale_advance_payment_inv
 msgid "Sales Advance Payment Invoice"
 msgstr "Pago anticipado para factura de ventas"
+
+#. module: sale_ux
+#: model:ir.model,name:sale_ux.model_sale_report
+msgid "Sales Analysis Report"
+msgstr "Reporte de análisis de ventas"
 
 #. module: sale_ux
 #: model:ir.model,name:sale_ux.model_sale_order
@@ -721,6 +806,11 @@ msgstr "Comerciales"
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_analytic_wizard__select_all
 msgid "Select All"
 msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line_lost_reason__sequence
+msgid "Sequence"
+msgstr "Secuencia"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sale_order_analytic_wizard_form
@@ -797,9 +887,9 @@ msgstr ""
 "mismo se va a copiar en las facturas que se generen desde esta venta."
 
 #. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "Start Date"
-msgstr "Fecha de inicio"
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__is_sold
+msgid "Sold"
+msgstr "Se vende"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
@@ -848,6 +938,11 @@ msgstr ""
 "La lista de precios que efectivamente se aplicará a las ventas. Refleja la "
 "lista asignada arriba o, si no hay, la que se calcula por las reglas de "
 "secuencia y aplicabilidad de Odoo."
+
+#. module: sale_ux
+#: model:ir.model.constraint,message:sale_ux.constraint_sale_order_line_lost_reason_name_uniq
+msgid "This lost reason already exists."
+msgstr "Ese motivo de no venta ya existe."
 
 #. module: sale_ux
 #. odoo-python
@@ -905,6 +1000,14 @@ msgid "Unable to cancel %s. You must first cancel related bills and pickings."
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order_line__is_sold
+msgid ""
+"Uncheck to record that the customer did not buy this line. The whole "
+"quantity moves to 'Unsold Quantity' and the line is neither delivered nor "
+"invoiced."
+msgstr ""
+
+#. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_sale_order__amount_uninvoiced
 msgid "Uninvoiced amount, regardless of invoice policy."
 msgstr ""
@@ -914,6 +1017,34 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_usability_tree
 msgid "Unit of Measure"
 msgstr "Unidad de Medida"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__lost_amount
+msgid "Unsold Amount"
+msgstr "Importe no vendido"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__lost_qty
+#: model:ir.model.fields,field_description:sale_ux.field_sale_report__lost_qty
+msgid "Unsold Quantity"
+msgstr "Cantidad no vendida"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__lost_reason_id
+#: model:ir.model.fields,field_description:sale_ux.field_sale_report__lost_reason_id
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_lost_reason_view_form
+#: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
+msgid "Unsold Reason"
+msgstr "Motivo de no venta"
+
+#. module: sale_ux
+#: model:ir.actions.act_window,name:sale_ux.action_sale_order_line_lost_reason
+#: model:ir.ui.menu,name:sale_ux.menu_sale_order_line_lost_reason
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_lost_reason_view_search
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_lost_reason_view_tree
+msgid "Unsold Reasons"
+msgstr "Motivos de no venta"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_form
@@ -968,27 +1099,14 @@ msgid "You cannot modify already locked orders."
 msgstr "No puedes modificar pedidos de venta ya bloqueados."
 
 #. module: sale_ux
+#. odoo-python
+#: code:addons/sale_ux/models/sale_order_line.py:0
+msgid ""
+"You must set an unsold reason for line \"%s\", which has an unsold quantity."
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sale_order_analytic_wizard_form
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sale_order_global_discount_wizard_form
 msgid "or"
 msgstr "o"
-
-#~ msgid ""
-#~ "Unable to cancel this sale order. You must first cancel related bills and "
-#~ "pickings."
-#~ msgstr ""
-#~ "No se puede cancelar esta orden de venta. Primero debe cancelar las "
-#~ "facturas y transferencias relacionados."
-
-#~ msgid "Create a Customer"
-#~ msgstr "Crear un cliente"
-
-#~ msgid ""
-#~ "By default, Odoo only allows to choose users who have sales permission in "
-#~ "sales orders and only internal users in the sales' teams . This option "
-#~ "enables to choose, in both places, users of any type (internal or portal)"
-#~ msgstr ""
-#~ "Por defecto, Odoo sólo permite elegir usuarios que tengan permiso de "
-#~ "ventas en pedidos de venta y sólo usuarios internos en los equipos de "
-#~ "ventas. Esta opción permite elegir, en ambos lugares, usuarios de "
-#~ "cualquier tipo (interno o portal)."
