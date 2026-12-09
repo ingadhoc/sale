@@ -47,9 +47,23 @@ class SaleOrderLine(models.Model):
 
     lost_qty_enabled = fields.Boolean(compute="_compute_lost_qty_enabled")
 
+    quoted_qty = fields.Float(
+        string="Quoted Quantity",
+        digits="Product Unit of Measure",
+        compute="_compute_quoted_qty",
+        help="Quantity quoted to the customer: the ordered quantity plus the unsold one. "
+        "It is what the two columns share out while the quotation is edited.",
+    )
+
     def _compute_lost_qty_enabled(self):
         # only here to switch view elements: "groups" cannot express an AND of two groups
         self.lost_qty_enabled = self.env.user.has_group("sale_ux.group_lost_qty")
+
+    def _compute_quoted_qty(self):
+        # no depends on purpose: the client sends the quoted total back on every onchange, and
+        # that is the only value that says how much there was to share out before the edit
+        for line in self:
+            line.quoted_qty = line.product_uom_qty + line.lost_qty
 
     @api.depends("lost_qty", "price_unit", "discount")
     def _compute_lost_amount(self):
@@ -66,27 +80,30 @@ class SaleOrderLine(models.Model):
                 )
 
     def _balance_lost_qty_vals(self, vals):
-        """Keep the quoted total (ordered + unsold) when one of the two sides is written.
+        """Keep the quoted total (ordered + unsold) when only one of the two sides is written.
 
-        The onchange below does this for the form; this does it for every other path
-        (the editable list, an import, the API), where no onchange runs.
+        The onchanges below do this for the form and the list; this does it for every other
+        path (an import, the API), where no onchange runs. When both sides come together they
+        were already shared out by the onchange, so they are written as they are.
         """
         self.ensure_one()
         precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         line_vals = dict(vals)
         quoted_qty = self.product_uom_qty + self.lost_qty
         if "lost_qty" in vals:
-            line_vals["product_uom_qty"] = max(quoted_qty - vals["lost_qty"], 0.0)
+            if "product_uom_qty" not in vals:
+                line_vals["product_uom_qty"] = max(quoted_qty - vals["lost_qty"], 0.0)
             if float_is_zero(vals["lost_qty"], precision_digits=precision):
                 line_vals.setdefault("lost_reason_id", False)
-            line_vals["is_sold"] = not float_is_zero(line_vals["product_uom_qty"], precision_digits=precision)
-        elif vals["is_sold"]:
-            line_vals["product_uom_qty"] = quoted_qty
-            line_vals["lost_qty"] = 0.0
-            line_vals.setdefault("lost_reason_id", False)
-        else:
-            line_vals["lost_qty"] = quoted_qty
-            line_vals["product_uom_qty"] = 0.0
+            line_vals.setdefault("is_sold", not float_is_zero(line_vals["product_uom_qty"], precision_digits=precision))
+        elif "product_uom_qty" not in vals:
+            if vals["is_sold"]:
+                line_vals["product_uom_qty"] = quoted_qty
+                line_vals["lost_qty"] = 0.0
+                line_vals.setdefault("lost_reason_id", False)
+            else:
+                line_vals["lost_qty"] = quoted_qty
+                line_vals["product_uom_qty"] = 0.0
         return line_vals
 
     def write(self, vals):
@@ -97,15 +114,27 @@ class SaleOrderLine(models.Model):
             super(SaleOrderLine, line).write(line._balance_lost_qty_vals(vals))
         return True
 
+    @api.onchange("product_uom_qty")
+    def _onchange_product_uom_qty_quoted(self):
+        """Changing the ordered quantity moves the quoted total with it."""
+        for line in self:
+            line.quoted_qty = line.product_uom_qty + line.lost_qty
+
     @api.onchange("is_sold")
     def _onchange_is_sold(self):
-        """Move the whole quantity to (or back from) the unsold column."""
+        """Move the whole quantity to (or back from) the unsold column.
+
+        It only acts when the two controls disagree, because every onchange that leaves
+        'is_sold' changed runs this one again and would otherwise undo a partial loss.
+        """
+        precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         for line in self:
-            if line.is_sold:
+            line_is_empty = float_is_zero(line.product_uom_qty, precision_digits=precision)
+            if line.is_sold and line_is_empty:
                 line.product_uom_qty += line.lost_qty
                 line.lost_qty = 0.0
                 line.lost_reason_id = False
-            else:
+            elif not line.is_sold and not line_is_empty:
                 line.lost_qty += line.product_uom_qty
                 line.product_uom_qty = 0.0
 
@@ -113,13 +142,14 @@ class SaleOrderLine(models.Model):
     def _onchange_lost_qty(self):
         """A partial loss is taken out of the ordered quantity, which never goes negative.
 
-        The quoted total (ordered + unsold) is taken from the saved line so that editing the
-        unsold quantity several times before saving keeps giving the same result.
+        What is shared out is the quoted total, so that editing the unsold quantity several
+        times, or editing the ordered one first, keeps giving the same result. A line that is
+        still new has no saved values to fall back on, which is why the total is a field of
+        its own and not the saved quantity.
         """
         precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         for line in self:
-            quoted_qty = line._origin.product_uom_qty + line._origin.lost_qty
-            line.product_uom_qty = max(quoted_qty - line.lost_qty, 0.0)
+            line.product_uom_qty = max(line.quoted_qty - line.lost_qty, 0.0)
             if float_is_zero(line.lost_qty, precision_digits=precision):
                 line.lost_reason_id = False
             # keep both controls coherent: nothing left to deliver means the line is not sold

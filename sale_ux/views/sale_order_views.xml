@@ -68,10 +68,14 @@
 
             <!-- Unsold quantity: only editable while the order is still a quotation -->
             <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="before">
+                <!-- autosave off: a toggle that saves on its own skips the onchange, and the
+                     quantity would only move to the unsold column once the order is saved -->
                 <field name="is_sold" groups="sale_ux.group_lost_qty" widget="boolean_toggle"
+                       options="{'autosave': False}"
                        readonly="parent.state not in ['draft', 'sent']"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="after">
+                <field name="quoted_qty" groups="sale_ux.group_lost_qty" column_invisible="True"/>
                 <field name="lost_qty" groups="sale_ux.group_lost_qty"
                        readonly="parent.state not in ['draft', 'sent']"/>
                 <field name="lost_reason_id" groups="sale_ux.group_lost_qty" optional="show"
@@ -85,6 +89,7 @@
                 </div>
                 <label for="lost_qty" groups="sale_ux.group_lost_qty"/>
                 <div name="lost_qty" groups="sale_ux.group_lost_qty" class="o_row">
+                    <field name="quoted_qty" invisible="1"/>
                     <field name="lost_qty" readonly="parent.state not in ['draft', 'sent']"/>
                     <field name="lost_reason_id" required="lost_qty &gt; 0"
                            readonly="parent.state not in ['draft', 'sent']"/>

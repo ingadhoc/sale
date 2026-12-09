@@ -14,8 +14,25 @@ class TestLostQty(SaleUxCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # sale_exception rolls back the whole transaction inside action_confirm when a rule matches
+        if "exception.rule" in cls.env:
+            cls.env["exception.rule"].sudo().search([]).write({"active": False})
         cls.lost_reason_price = cls.env["sale.order.line.lost.reason"].create({"name": "Price"})
         cls.lost_reason_stock = cls.env["sale.order.line.lost.reason"].create({"name": "Out of stock"})
+
+    def _create_order_with_qty(self, qty):
+        return self._create_sale_order(
+            order_line=[
+                Command.create(
+                    {
+                        "product_id": self.product.id,
+                        "product_uom_qty": qty,
+                        "price_unit": 100.0,
+                        "tax_ids": [Command.clear()],
+                    }
+                )
+            ]
+        )
 
     def _enable_lost_qty(self):
         """The new columns live behind the setting's group, so the form needs it on."""
@@ -61,18 +78,7 @@ class TestLostQty(SaleUxCommon):
     def test_partial_loss_takes_qty_out_of_the_line(self):
         """Loading 5 unsold out of 20 leaves the line at 15."""
         self._enable_lost_qty()
-        order = self._create_sale_order(
-            order_line=[
-                Command.create(
-                    {
-                        "product_id": self.product.id,
-                        "product_uom_qty": 20.0,
-                        "price_unit": 100.0,
-                        "tax_ids": [Command.clear()],
-                    }
-                )
-            ]
-        )
+        order = self._create_order_with_qty(20.0)
         with Form(order) as order_form:
             with order_form.order_line.edit(0) as line_form:
                 line_form.lost_qty = 5.0
@@ -87,18 +93,7 @@ class TestLostQty(SaleUxCommon):
     def test_editing_lost_qty_twice_is_not_cumulative(self):
         """Editing the unsold quantity again before saving recomputes from the quoted total."""
         self._enable_lost_qty()
-        order = self._create_sale_order(
-            order_line=[
-                Command.create(
-                    {
-                        "product_id": self.product.id,
-                        "product_uom_qty": 20.0,
-                        "price_unit": 100.0,
-                        "tax_ids": [Command.clear()],
-                    }
-                )
-            ]
-        )
+        order = self._create_order_with_qty(20.0)
         with Form(order) as order_form:
             with order_form.order_line.edit(0) as line_form:
                 line_form.lost_qty = 5.0
@@ -109,6 +104,87 @@ class TestLostQty(SaleUxCommon):
 
         self.assertEqual(order.order_line.product_uom_qty, 12.0)
         self.assertEqual(order.order_line.lost_qty, 8.0)
+
+    def test_unsold_line_turned_into_a_partial_loss(self):
+        """An unsold line edited into a partial loss keeps both sides: 20 unsold becomes 15 / 5."""
+        self._enable_lost_qty()
+        order = self._create_order_with_qty(20.0)
+        order.order_line.write({"is_sold": False, "lost_reason_id": self.lost_reason_price.id})
+        self.assertEqual(order.order_line.product_uom_qty, 0.0)
+
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.lost_qty = 5.0
+                self.assertEqual(line_form.product_uom_qty, 15.0)
+                self.assertTrue(line_form.is_sold, "a partially sold line is sold again")
+
+        line = order.order_line
+        self.assertEqual(line.product_uom_qty, 15.0)
+        self.assertEqual(line.lost_qty, 5.0)
+
+    def test_partial_loss_on_a_line_that_is_not_saved_yet(self):
+        """A new line has no saved quantity to share out: the quoted total is taken from the form."""
+        self._enable_lost_qty()
+        order = self._create_sale_order()
+        with Form(order) as order_form:
+            with order_form.order_line.new() as line_form:
+                line_form.product_id = self.product
+                line_form.product_uom_qty = 20.0
+                line_form.lost_qty = 5.0
+                self.assertEqual(line_form.product_uom_qty, 15.0)
+                line_form.lost_reason_id = self.lost_reason_stock
+
+        new_line = order.order_line[-1]
+        self.assertEqual(new_line.product_uom_qty, 15.0)
+        self.assertEqual(new_line.lost_qty, 5.0)
+
+    def test_editing_lost_qty_twice_on_a_new_line(self):
+        """The quoted total of a new line survives a second edit of the unsold quantity."""
+        self._enable_lost_qty()
+        order = self._create_sale_order()
+        with Form(order) as order_form:
+            with order_form.order_line.new() as line_form:
+                line_form.product_id = self.product
+                line_form.product_uom_qty = 20.0
+                line_form.lost_qty = 5.0
+                line_form.lost_qty = 8.0
+                self.assertEqual(line_form.product_uom_qty, 12.0)
+                line_form.lost_reason_id = self.lost_reason_stock
+
+        new_line = order.order_line[-1]
+        self.assertEqual(new_line.product_uom_qty, 12.0)
+        self.assertEqual(new_line.lost_qty, 8.0)
+
+    def test_changing_the_qty_and_the_lost_qty_in_one_go(self):
+        """Raising the quantity before loading the unsold one is not undone by either of them."""
+        self._enable_lost_qty()
+        order = self._create_order_with_qty(20.0)
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 30.0
+                line_form.lost_qty = 5.0
+                self.assertEqual(line_form.product_uom_qty, 25.0)
+                line_form.lost_reason_id = self.lost_reason_stock
+
+        line = order.order_line
+        self.assertEqual(line.product_uom_qty, 25.0)
+        self.assertEqual(line.lost_qty, 5.0)
+
+    def test_unticking_sold_on_a_partial_loss_takes_the_whole_line(self):
+        """Unticking a line that already has a partial loss moves the quoted total to unsold."""
+        self._enable_lost_qty()
+        order = self._create_order_with_qty(20.0)
+        order.order_line.write({"lost_qty": 5.0, "lost_reason_id": self.lost_reason_stock.id})
+
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.is_sold = False
+                self.assertEqual(line_form.product_uom_qty, 0.0)
+                self.assertEqual(line_form.lost_qty, 20.0)
+
+        line = order.order_line
+        self.assertEqual(line.product_uom_qty, 0.0)
+        self.assertEqual(line.lost_qty, 20.0)
 
     def test_unticking_sold_by_write_moves_the_whole_qty(self):
         """The editable list and the API write the field with no onchange: the move happens anyway."""
@@ -130,18 +206,7 @@ class TestLostQty(SaleUxCommon):
         self.assertFalse(line.lost_reason_id)
 
     def test_writing_lost_qty_takes_it_out_of_the_line(self):
-        order = self._create_sale_order(
-            order_line=[
-                Command.create(
-                    {
-                        "product_id": self.product.id,
-                        "product_uom_qty": 20.0,
-                        "price_unit": 100.0,
-                        "tax_ids": [Command.clear()],
-                    }
-                )
-            ]
-        )
+        order = self._create_order_with_qty(20.0)
         order.order_line.write({"lost_qty": 5.0, "lost_reason_id": self.lost_reason_stock.id})
 
         line = order.order_line
@@ -150,18 +215,7 @@ class TestLostQty(SaleUxCommon):
         self.assertTrue(line.is_sold, "a partially sold line is still sold")
 
     def test_writing_lost_qty_twice_is_not_cumulative(self):
-        order = self._create_sale_order(
-            order_line=[
-                Command.create(
-                    {
-                        "product_id": self.product.id,
-                        "product_uom_qty": 20.0,
-                        "price_unit": 100.0,
-                        "tax_ids": [Command.clear()],
-                    }
-                )
-            ]
-        )
+        order = self._create_order_with_qty(20.0)
         order.order_line.write({"lost_qty": 5.0, "lost_reason_id": self.lost_reason_stock.id})
         order.order_line.write({"lost_qty": 8.0})
 
@@ -247,6 +301,7 @@ class TestLostQty(SaleUxCommon):
             }
         )
         order.action_confirm()
+        self.assertEqual(order.state, "sale", "the order must be confirmed for the check below to mean anything")
         self.assertEqual(sold_line.qty_to_invoice, 2.0)
         self.assertEqual(unsold_line.qty_to_invoice, 0.0)
         self.assertEqual(order.amount_untaxed, 200.0, "the unsold line adds nothing to the total")

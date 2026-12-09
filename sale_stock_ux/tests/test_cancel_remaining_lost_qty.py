@@ -13,7 +13,7 @@ class TestCancelRemainingLostQty(TransactionCase):
         cls.partner = cls.env["res.partner"].create({"name": "Cancel Remaining Partner", "customer_rank": 1})
         cls.lost_reason = cls.env["sale.order.line.lost.reason"].create({"name": "Out of stock"})
 
-        # evita que las reglas de excepción corten la confirmación en runbot
+        # sale_exception rolls back the whole transaction inside action_confirm when a rule matches
         if cls.env["sale.order"]._fields.get("ignore_exception"):
             cls.env["exception.rule"].search([("active", "=", True)]).write({"active": False})
 
