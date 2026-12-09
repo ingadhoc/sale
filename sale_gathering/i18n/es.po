@@ -49,6 +49,22 @@ msgid "<strong>Withdrawn Amount:</strong>"
 msgstr "<strong>Monto retirado:</strong>"
 
 #. module: sale_gathering
+#. odoo-python
+#: code:addons/sale_gathering/models/sale_order.py:0
+msgid ""
+"A gathering order holds one tax rate only, and %(order)s mixes %(taxes)s.\n"
+"\n"
+"The down payment is deducted against the lines taxed like it, so a "
+"withdrawal of another rate would be deducted as 0 and charged a second time. "
+"Use one gathering order per rate."
+msgstr ""
+"Un acopio tiene una sola alícuota, y %(order)s mezcla %(taxes)s.\n"
+"\n"
+"El anticipo se descuenta contra las líneas que tienen sus mismos impuestos, "
+"así que un retiro de otra alícuota se descontaría en 0 y se cobraría por "
+"segunda vez. Usa un acopio por cada alícuota."
+
+#. module: sale_gathering
 #: model:ir.model.fields,help:sale_gathering.field_sale_advance_payment_inv__advance_payment_method
 msgid ""
 "A standard invoice is issued with all the order lines ready for "
@@ -217,6 +233,24 @@ msgstr ""
 "la orden. Orden: %s"
 
 #. module: sale_gathering
+#. odoo-python
+#: code:addons/sale_gathering/models/sale_order.py:0
+msgid ""
+"The gathering of %(order)s was invoiced with %(downpayment)s and you are "
+"withdrawing %(withdrawn)s, which it cannot pay for.\n"
+"\n"
+"The deduction would come out at 0 and the goods would be charged a second "
+"time. Withdraw the products taxed like the gathering, or have the order "
+"corrected before invoicing."
+msgstr ""
+"El acopio de %(order)s se facturó con %(downpayment)s y estás retirando "
+"%(withdrawn)s, que no puede pagar.\n"
+"\n"
+"El descuento saldría en 0 y la mercadería se cobraría por segunda vez. "
+"Retira los productos con los impuestos del acopio, o pide que corrijan el "
+"pedido antes de facturar."
+
+#. module: sale_gathering
 #: model:ir.model.fields,field_description:sale_gathering.field_sale_order__withdrawn_amount
 msgid "Withdrawn Amount"
 msgstr "Monto retirado"
@@ -236,3 +270,9 @@ msgid ""
 msgstr ""
 "No puede modificar el descuento de las líneas de acopio una vez confirmada "
 "la venta.\n"
+
+#. module: sale_gathering
+#. odoo-python
+#: code:addons/sale_gathering/models/sale_order.py:0
+msgid "no taxes"
+msgstr "sin impuestos"
