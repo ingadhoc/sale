@@ -23,6 +23,15 @@ msgid "(Sin Imp.:"
 msgstr ""
 
 #. module: sale_price_checker
+#: model:ir.model.fields,help:sale_price_checker.field_product_pricelist__show_in_price_checker
+msgid ""
+"Allow the public price checker to show this pricelist when its id is passed "
+"in the URL."
+msgstr ""
+"Permite que el verificador de precios público muestre esta lista de precios "
+"cuando su id se pasa en la URL."
+
+#. module: sale_price_checker
 #. odoo-javascript
 #: code:addons/sale_price_checker/static/src/price_checker.xml:0
 msgid "Barcode"
@@ -123,6 +132,11 @@ msgstr "Consultas recientes"
 #: code:addons/sale_price_checker/static/src/price_checker.xml:0
 msgid "Scan or type a barcode"
 msgstr "Escanee o tipee un código de barras"
+
+#. module: sale_price_checker
+#: model:ir.model.fields,field_description:sale_price_checker.field_product_pricelist__show_in_price_checker
+msgid "Show In Price Checker"
+msgstr "Mostrar en el verificador de precios"
 
 #. module: sale_price_checker
 #: model:ir.model.fields,field_description:sale_price_checker.field_product_product__show_in_price_checker
