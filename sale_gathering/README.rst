@@ -37,6 +37,10 @@ To use this module, you need to:
 
 #. Just use.
 
+#. A gathering order holds a single tax rate. The down payment is deducted
+   against the lines taxed like it, so a withdrawal of another rate would be
+   deducted as 0 and charged a second time: use one gathering order per rate.
+
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
    :target: http://runbot.adhoc.com.ar/
