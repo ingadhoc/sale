@@ -104,6 +104,12 @@ msgid "Discounts cannot be added to downpayments."
 msgstr "Los descuentos no pueden añadirse a los anticipos."
 
 #. module: sale_gathering
+#. odoo-python
+#: code:addons/sale_gathering/models/sale_order.py:0
+msgid "Down payment reclassification"
+msgstr "Reclasificación de anticipo"
+
+#. module: sale_gathering
 #: model:ir.model.fields,help:sale_gathering.field_sale_order__withdrawn_amount
 msgid ""
 "El monto retirado (o solicitado) se calcula en base a la columna cantidad de"
@@ -215,6 +221,20 @@ msgid ""
 msgstr ""
 "El saldo de acopio será negativo (%s), no puedes hacer esta modificación a "
 "la orden. Orden: %s"
+
+#. module: sale_gathering
+#. odoo-python
+#: code:addons/sale_gathering/models/sale_order.py:0
+msgid ""
+"The gathering of %(order)s does not have enough down payment left to "
+"withdraw %(amount)s under other taxes.\n"
+"\n"
+"Withdraw less, or invoice a down payment that covers it."
+msgstr ""
+"El acopio de %(order)s no tiene saldo de anticipo suficiente para retirar "
+"%(amount)s con otros impuestos.\n"
+"\n"
+"Retira menos, o factura un anticipo que lo cubra."
 
 #. module: sale_gathering
 #: model:ir.model.fields,field_description:sale_gathering.field_sale_order__withdrawn_amount
