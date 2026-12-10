@@ -58,6 +58,10 @@
                 <setting id="group_delivery_date" help="Shows the delivery date field in the budget report and in the online budget." title="Shows the delivery date field in the budget report and in the online budget.">
                     <field name="group_delivery_date"/>
                 </setting>
+                <setting id="restrict_shipping_address"
+                         help="Offer only the addresses of the customer (and of its parent company) when choosing the delivery address on a sales order. Leave it off to be able to deliver to a third party, for example a drop shipping.">
+                    <field name="restrict_shipping_address"/>
+                </setting>
             </xpath>
         </field>
     </record>

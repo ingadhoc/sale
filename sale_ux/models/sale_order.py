@@ -46,6 +46,10 @@ class SaleOrder(models.Model):
         store=True,
         compute_sudo=True,
     )
+    partner_shipping_domain = fields.Binary(
+        compute="_compute_partner_shipping_domain",
+        help="Domain applied to the delivery address field on the order form.",
+    )
     amount_uninvoiced = fields.Monetary(
         string="Un-invoiced",
         compute="_compute_amount_uninvoiced",
@@ -55,6 +59,16 @@ class SaleOrder(models.Model):
         help="Total amount available for invoicing according to the invoice policy for each sale order line."
         "Down payments are not included in this calculation."
     )
+
+    @api.depends("commercial_partner_id", "company_id")
+    def _compute_partner_shipping_domain(self):
+        restrict = self.env["ir.config_parameter"].sudo().get_param("sale_ux.restrict_shipping_address") == "True"
+        for order in self:
+            # the view domain replaces the one of the field, so check_company goes here
+            domain = list(self.env["res.partner"]._check_company_domain(order.company_id))
+            if restrict and order.commercial_partner_id:
+                domain.append(("id", "child_of", order.commercial_partner_id.id))
+            order.partner_shipping_domain = domain
 
     @api.depends("invoice_ids.state", "currency_id", "amount_total")
     def _compute_amount_uninvoiced(self):
