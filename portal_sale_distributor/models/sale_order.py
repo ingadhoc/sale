@@ -21,11 +21,17 @@ class SaleOrder(models.Model):
     )
 
     def action_confirm_distributor(self):
+<<<<<<< 026d86f766575c3a48eca67fd842d9be65c54a66
         # the distributor gets a chatter message instead of the exception popup, so the
         # detection must not roll back: with this key detect_exceptions() returns the
         # rules that apply, as it did before the base_exception refactor, instead of
         # raising BaseExceptionError and undoing the message.
         self = self.with_context(base_exception_no_rollback={self._name: self.ids})
+||||||| 469e30b12257c294581736dd71dcc048494e1fdd
+=======
+        # the confirmation runs as superuser below: make sure the caller can write the orders
+        self.check_access("write")
+>>>>>>> 07b56369911504d424afcc46ec23c9be77954564
         if self.detect_exceptions() != []:
             self.sudo().message_post(
                 body=_(
@@ -131,9 +137,18 @@ class SaleOrder(models.Model):
         return key + (self.env.user.has_group("portal_sale_distributor.group_portal_backend_distributor"),)
 
     def action_update_prices(self):
+<<<<<<< 026d86f766575c3a48eca67fd842d9be65c54a66
         # the sudo must not reach orders the user can not modify: the method is public
         self.check_access("write")
         return super(SaleOrder, self.sudo()).action_update_prices()
+||||||| 469e30b12257c294581736dd71dcc048494e1fdd
+        self = self.sudo()
+        super().action_update_prices()
+=======
+        self.check_access("write")
+        self = self.sudo()
+        super().action_update_prices()
+>>>>>>> 07b56369911504d424afcc46ec23c9be77954564
 
     def _message_get_suggested_recipients_batch(self, **kwargs):
         # to keep odoobot out of the suggestions, mail reads base.partner_root.email_normalized
