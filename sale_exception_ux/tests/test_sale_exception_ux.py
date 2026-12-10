@@ -152,3 +152,35 @@ class TestSaleExceptionUx(TransactionCase):
         order.with_context(test_base_exception=True).action_ignore_exceptions()
         self.assertTrue(order.ignore_exception)
         self.assertEqual(order.state, "sale")
+
+    def test_a_blocking_rule_stops_an_ignored_order_on_confirm(self):
+        """A blocking rule is evaluated even on an order that was ignored.
+
+        This is the hole the button alone does not close: the flag can be set
+        by any other path (a write over RPC, an integration), and from then on
+        the order used to confirm without being checked against any rule.
+        """
+        order = self._new_order("ignorable")
+        order.exception_ids = self.rule
+        order.ignore_exception = True
+        self.rule.is_blocking = True
+        with self.assertRaises(UserError):
+            order.action_confirm()
+        self.assertEqual(order.state, "draft")
+
+    def test_a_rule_that_only_warns_still_respects_the_flag(self):
+        """Ignoring keeps working for the rules that do not block."""
+        order = self._new_order("ignorable")
+        order.exception_ids = self.rule
+        order.ignore_exception = True
+        order.action_confirm()
+        self.assertEqual(order.state, "sale")
+
+    def test_a_blocking_line_rule_stops_an_ignored_order_on_confirm(self):
+        """The blocking rules of the lines are evaluated on an ignored order too."""
+        order = self._new_order("no-rule")
+        order.ignore_exception = True
+        self.line_rule.write({"active": True, "is_blocking": True})
+        with self.assertRaises(UserError):
+            order.action_confirm()
+        self.assertEqual(order.state, "draft")
