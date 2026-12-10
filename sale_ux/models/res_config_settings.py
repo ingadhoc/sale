@@ -64,6 +64,10 @@ class ResConfigSettings(models.TransientModel):
         help="On the quotation PDF and the online quotation, lines sold in another unit (e.g. a packaging) "
         "show quantity and unit price in the product unit.",
     )
+    group_lost_qty = fields.Boolean(
+        "Register unsold quantities",
+        implied_group="sale_ux.group_lost_qty",
+    )
 
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()

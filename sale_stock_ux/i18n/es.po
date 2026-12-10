@@ -155,6 +155,12 @@ msgstr ""
 "ser igual a la entregada y se cancelarán los movimientos pendientes"
 
 #. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/sale_order_line.py:0
+msgid "Cancel remaining quantities"
+msgstr "Cancelar cantidades remanentes"
+
+#. module: sale_stock_ux
 #: model:ir.model,name:sale_stock_ux.model_res_config_settings
 msgid "Config Settings"
 msgstr "Ajustes de configuración"
@@ -242,6 +248,11 @@ msgstr "Ultima Actualización por"
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__write_date
 msgid "Last Updated on"
 msgstr "Ultima Actualización en"
+
+#. module: sale_stock_ux
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__lost_qty_enabled
+msgid "Lost Qty Enabled"
+msgstr ""
 
 #. module: sale_stock_ux
 #: model:ir.actions.act_window,name:sale_stock_ux.action_sale_order_massive_cancel_wizard
@@ -381,6 +392,11 @@ msgstr ""
 "de que quieres continuar?"
 
 #. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_order_cancel_remaining_form
+msgid "The cancelled quantity is recorded as unsold with this reason."
+msgstr "La cantidad cancelada se registra como no vendida con este motivo."
+
+#. module: sale_stock_ux
 #: model:ir.model.fields.selection,name:sale_stock_ux.selection__sale_order_line__delivery_status__to_deliver
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_sales_order_line_filter
 msgid "To Deliver"
@@ -406,6 +422,11 @@ msgstr ""
 "Producto)"
 
 #. module: sale_stock_ux
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__lost_reason_id
+msgid "Unsold Reason"
+msgstr "Motivo de no venta"
+
+#. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order__with_returns
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_sales_order_filter
 msgid "With Returns"
@@ -420,3 +441,12 @@ msgid ""
 msgstr ""
 "¡Está reduciendo la cantidad pedida! Recomendamos usar el botón para "
 "cancelar remanente y luego establecer la cantidad deseada."
+
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/wizards/stock_return_picking.py:0
+msgid "You cannot create exchanges for return lines marked to refund."
+msgstr ""
+"No se pueden crear intercambios para líneas de devolución marcadas para "
+"reembolso."
