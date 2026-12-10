@@ -242,6 +242,18 @@ msgid "User"
 msgstr "Usuario"
 
 #. module: pos_ux
+#. odoo-python
+#: code:addons/pos_ux/models/account_payment_method_line.py:0
+msgid ""
+"You cannot change the bank connection or the payment accounts of the journal "
+"%(journal)s while these points of sale have an open session: %(configs)s. "
+"Close them and try again."
+msgstr ""
+"No se pueden cambiar las conexiones bancarias ni las cuentas de pago del "
+"diario %(journal)s mientras estas cajas tengan una sesión abierta: "
+"%(configs)s. Ciérrelas e intente de nuevo."
+
+#. module: pos_ux
 #: model:ir.model.fields.selection,name:pos_ux.selection__pos_config__billing_behavior__invoice_required
 msgid "allways Invoice"
 msgstr "siempre factura"
