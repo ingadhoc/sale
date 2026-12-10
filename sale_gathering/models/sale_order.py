@@ -134,6 +134,7 @@ class SaleOrder(models.Model):
                 )
 
     def _action_confirm(self):
+        self._check_gathering_single_tax()
         for order in self.filtered("is_gathering"):
             if not order.amount_total:
                 raise ValidationError(
@@ -198,8 +199,110 @@ class SaleOrder(models.Model):
     def _get_protected_fields(self):
         return super()._get_protected_fields() + ["is_gathering"]
 
+    def _gathering_tax_keys(self, lines):
+        """The tax sets of `lines`, keyed the way the canje pairs down payment and withdrawal."""
+        return {frozenset(line.tax_id.ids) for line in lines if not line.display_type}
+
+    def _gathering_rate_taxes(self, taxes):
+        """Out of everything a line carries, the taxes that make up its rate.
+
+        Only VAT. A perception is not another rate: the fiscal position maps one per VAT, so
+        counting it would reject an order whose VAT is the same on every line.
+
+        What it cannot recognise as VAT it keeps, instead of dropping: with no Argentinian
+        localization, or with a tax sitting in a group that has no code, dropping would leave
+        every line with the same empty rate and the check would quietly stop firing. Keeping
+        them can only block an order too eagerly, which is visible; dropping them lets the
+        mixed order through, which is the bug this whole check exists for.
+        """
+        if "l10n_ar_vat_afip_code" not in self.env["account.tax.group"]._fields:
+            return taxes
+        return taxes.filtered(lambda tax: tax.tax_group_id.l10n_ar_vat_afip_code) or taxes
+
+    def _gathering_rate_keys(self, lines):
+        """The rates of `lines`, which is what a gathering order may not mix."""
+        return {frozenset(self._gathering_rate_taxes(line.tax_id).ids) for line in lines if not line.display_type}
+
+    def _gathering_tax_names(self, keys):
+        """`keys` spelled out for the user, who knows the rates and not the tax ids."""
+        AccountTax = self.env["account.tax"]
+        # `_()` reads the language off the `self` of the frame that calls it, and a comprehension
+        # has a frame of its own: called from inside one it logs a warning and skips the translation
+        untaxed = _("no taxes")
+        names = [", ".join(AccountTax.browse(sorted(key)).mapped("name")) or untaxed for key in keys]
+        return ", ".join(sorted(names))
+
+    def _check_gathering_single_tax(self):
+        """A gathering order holds a single set of taxes.
+
+        The canje deducts the down payment with an invoice line that carries its own taxes, so
+        it can only match what was withdrawn under the same ones: a withdrawal of another rate
+        is matched against nothing, deducted as 0 and charged again. Checked as lines are
+        created and whenever one changes rate, instead of with a constraint, so the orders
+        already saved with mixed rates still open and still write.
+
+        What counts is the rate alone: `_check_gathering_withdrawal_taxes` is the one that
+        compares whole tax sets, because that is what the canje itself pairs on.
+        """
+        for order in self.filtered("is_gathering"):
+            keys = order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment))
+            if len(keys) > 1:
+                raise ValidationError(
+                    _(
+                        "A gathering order holds one tax rate only, and %(order)s mixes %(taxes)s.\n\n"
+                        "The down payment is deducted against the lines taxed like it, so a withdrawal of"
+                        " another rate would be deducted as 0 and charged a second time. Use one gathering"
+                        " order per rate.",
+                        order=order.name,
+                        taxes=order._gathering_tax_names(keys),
+                    )
+                )
+
+    def _check_gathering_withdrawal_taxes(self):
+        """What is being withdrawn has to be taxed like the down payment that pays for it.
+
+        `_check_gathering_single_tax` only guards the orders written from now on; the ones
+        already saved with mixed rates reach this point, and this is where the mismatch turns
+        into money: the deduction comes out at 0 and the customer pays again for goods the
+        gathering already covered.
+        """
+        for order in self.filtered("is_gathering"):
+            downpayment_keys = order._gathering_tax_keys(order.order_line.filtered("is_downpayment"))
+            if not downpayment_keys:
+                continue
+            withdrawn = order.order_line.filtered(lambda line: not line.is_downpayment and line.qty_to_invoice)
+            uncovered = order._gathering_tax_keys(withdrawn) - downpayment_keys
+            if uncovered:
+                raise ValidationError(
+                    _(
+                        "The gathering of %(order)s was invoiced with %(downpayment)s and you are withdrawing"
+                        " %(withdrawn)s, which it cannot pay for.\n\n"
+                        "The deduction would come out at 0 and the goods would be charged a second time."
+                        " Withdraw the products taxed like the gathering, or have the order corrected"
+                        " before invoicing.",
+                        order=order.name,
+                        downpayment=order._gathering_tax_names(downpayment_keys),
+                        withdrawn=order._gathering_tax_names(uncovered),
+                    )
+                )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        orders = super().create(vals_list)
+        orders._check_gathering_single_tax()
+        return orders
+
+    def write(self, vals):
+        res = super().write(vals)
+        # an order can be marked as gathering after its lines are loaded, which is the one way
+        # mixed rates would get in without a line being created
+        if vals.get("is_gathering"):
+            self._check_gathering_single_tax()
+        return res
+
     def _create_invoices(self, grouped=False, final=False, date=None):
         if self.env.context.get("invoice_gathering"):
+            self._check_gathering_withdrawal_taxes()
             split_invoice_and_credit_note = str2bool(
                 self.env["ir.config_parameter"]
                 .sudo()
