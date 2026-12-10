@@ -180,8 +180,9 @@ class TestGatheringMixedTaxes(TransactionCase):
         grupos = self.env["account.tax.group"]
         if "l10n_ar_vat_afip_code" not in grupos._fields:
             self.skipTest("Sin la localizacion argentina no hay como distinguir una percepcion del IVA.")
-        iva = grupos.search([("l10n_ar_vat_afip_code", "!=", False)], limit=1)
-        percepcion = grupos.search([("l10n_ar_vat_afip_code", "in", (False, ""))], limit=1)
+        de_la_compania = [("company_id", "=", self.env.company.id)]
+        iva = grupos.search(de_la_compania + [("l10n_ar_vat_afip_code", "!=", False)], limit=1)
+        percepcion = grupos.search(de_la_compania + [("l10n_ar_vat_afip_code", "in", (False, ""))], limit=1)
         if not iva or not percepcion:
             self.skipTest("La base no tiene un grupo de IVA y uno de percepcion para armar el caso.")
         self.tax_21.tax_group_id = iva

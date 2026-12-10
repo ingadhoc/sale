@@ -207,13 +207,17 @@ class SaleOrder(models.Model):
         """Out of everything a line carries, the taxes that make up its rate.
 
         Only VAT. A perception is not another rate: the fiscal position maps one per VAT, so
-        counting it would reject an order whose VAT is the same on every line. Where the
-        Argentinian localization is not installed there is nothing to tell them apart and
-        every tax counts.
+        counting it would reject an order whose VAT is the same on every line.
+
+        What it cannot recognise as VAT it keeps, instead of dropping: with no Argentinian
+        localization, or with a tax sitting in a group that has no code, dropping would leave
+        every line with the same empty rate and the check would quietly stop firing. Keeping
+        them can only block an order too eagerly, which is visible; dropping them lets the
+        mixed order through, which is the bug this whole check exists for.
         """
-        if "l10n_ar_vat_afip_code" in self.env["account.tax.group"]._fields:
-            return taxes.filtered(lambda tax: tax.tax_group_id.l10n_ar_vat_afip_code)
-        return taxes
+        if "l10n_ar_vat_afip_code" not in self.env["account.tax.group"]._fields:
+            return taxes
+        return taxes.filtered(lambda tax: tax.tax_group_id.l10n_ar_vat_afip_code) or taxes
 
     def _gathering_rate_keys(self, lines):
         """The rates of `lines`, which is what a gathering order may not mix."""
