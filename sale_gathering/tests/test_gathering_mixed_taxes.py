@@ -93,6 +93,25 @@ class TestGatheringMixedTaxes(TransactionCase):
         )
         return wizard.create_invoices()
 
+    def _mezclar_sin_pasar_por_write(self, line, tax):
+        """Deja `line` con otro impuesto sin que el chequeo lo vea.
+
+        Es lo unico que simula a una OV de las que ya quedaron guardadas mezcladas: hoy
+        ninguna via del ORM las deja entrar. El nombre de la tabla lo da el propio campo.
+        """
+        rel = self.env["sale.order.line"]._fields["tax_id"]
+        self.env.cr.execute(
+            SQL(
+                "UPDATE %s SET %s = %s WHERE %s = %s",
+                SQL.identifier(rel.relation),
+                SQL.identifier(rel.column2),
+                tax.id,
+                SQL.identifier(rel.column1),
+                line.id,
+            )
+        )
+        line.invalidate_recordset(["tax_id"])
+
     def test_gathering_with_mixed_taxes_is_not_saved(self):
         # El acopio del ticket: el anticipo sale a una alicuota y el retiro a otra.
         with self.assertRaises(ValidationError) as error:
@@ -152,20 +171,7 @@ class TestGatheringMixedTaxes(TransactionCase):
         order = self.env["sale.order"].create(
             self._order_vals([(self.product_21, 10.0, 1000.0), (self.product_21, 10.0, 500.0)])
         )
-        # La mezcla se mete sin pasar por write(), que es lo unico que simula a una OV
-        # que ya quedaba guardada mezclada. El nombre de la tabla lo da el ORM.
-        rel = self.env["sale.order.line"]._fields["tax_id"]
-        self.env.cr.execute(
-            SQL(
-                "UPDATE %s SET %s = %s WHERE %s = %s",
-                SQL.identifier(rel.relation),
-                SQL.identifier(rel.column2),
-                self.tax_105.id,
-                SQL.identifier(rel.column1),
-                order.order_line[1].id,
-            )
-        )
-        order.order_line.invalidate_recordset(["tax_id"])
+        self._mezclar_sin_pasar_por_write(order.order_line[1], self.tax_105)
         with self.assertRaises(ValidationError):
             order.action_confirm()
 
@@ -212,12 +218,11 @@ class TestGatheringMixedTaxes(TransactionCase):
         self.assertEqual(canje.amount_total, 0.0, "El canje de la alicuota acopiada cierra en cero.")
 
     def test_order_already_mixed_cannot_invoice_the_canje(self):
-        # Las ~30 ordenes ya guardadas con alicuotas mezcladas no pasan por el chequeo
-        # de create. Se las arma cambiando el impuesto de una linea, que es el unico
-        # camino que queda abierto, y se verifica que el canje las frene.
+        # Las ~30 ordenes ya guardadas con alicuotas mezcladas no pasan por el chequeo de
+        # create, y el canje es donde la mezcla se convierte en plata.
         order, _downpayment = self._gathered_order([(self.product_21, 10.0, 1000.0), (self.product_21, 10.0, 500.0)])
         mixta = order.order_line.filtered(lambda line: not line.is_downpayment)[1]
-        mixta.write({"tax_id": [(6, 0, self.tax_105.ids)]})
+        self._mezclar_sin_pasar_por_write(mixta, self.tax_105)
         mixta.write({"product_uom_qty": 2.0})
 
         with self.assertRaises(ValidationError) as error:
