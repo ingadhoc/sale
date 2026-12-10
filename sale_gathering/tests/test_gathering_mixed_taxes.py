@@ -4,6 +4,7 @@
 ##############################################################################
 from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase
+from odoo.tools import SQL
 
 
 class TestGatheringMixedTaxes(TransactionCase):
@@ -127,6 +128,66 @@ class TestGatheringMixedTaxes(TransactionCase):
         )
         with self.assertRaises(ValidationError):
             order.write({"is_gathering": True})
+
+    def test_changing_the_rate_after_saving_is_blocked(self):
+        # El camino por el que se evadia el chequeo: guardar todo a una alicuota
+        # y despues editar una linea para volver a la otra.
+        order = self.env["sale.order"].create(
+            self._order_vals([(self.product_21, 10.0, 1000.0), (self.product_21, 10.0, 500.0)])
+        )
+        linea = order.order_line[1]
+        with self.assertRaises(ValidationError):
+            linea.write({"tax_id": [(6, 0, self.tax_105.ids)]})
+
+    def test_changing_the_product_after_saving_is_blocked(self):
+        # Cambiar el producto recalcula los impuestos, asi que es la misma puerta.
+        order = self.env["sale.order"].create(self._order_vals([(self.product_21, 10.0, 1000.0)]))
+        order.write({"order_line": [(0, 0, {"product_id": self.product_21.id, "product_uom_qty": 1.0})]})
+        with self.assertRaises(ValidationError):
+            order.order_line[1].write({"product_id": self.product_105.id})
+
+    def test_confirming_a_mixed_order_is_blocked(self):
+        # Ultima red: aunque la mezcla haya entrado por una via que no chequeamos,
+        # el acopio no se confirma mezclado.
+        order = self.env["sale.order"].create(
+            self._order_vals([(self.product_21, 10.0, 1000.0), (self.product_21, 10.0, 500.0)])
+        )
+        # La mezcla se mete sin pasar por write(), que es lo unico que simula a una OV
+        # que ya quedaba guardada mezclada. El nombre de la tabla lo da el ORM.
+        rel = self.env["sale.order.line"]._fields["tax_id"]
+        self.env.cr.execute(
+            SQL(
+                "UPDATE %s SET %s = %s WHERE %s = %s",
+                SQL.identifier(rel.relation),
+                SQL.identifier(rel.column2),
+                self.tax_105.id,
+                SQL.identifier(rel.column1),
+                order.order_line[1].id,
+            )
+        )
+        order.order_line.invalidate_recordset(["tax_id"])
+        with self.assertRaises(ValidationError):
+            order.action_confirm()
+
+    def test_a_perception_is_not_another_rate(self):
+        # Regla del equipo: las percepciones de IIBB no cuentan como alicuota.
+        grupos = self.env["account.tax.group"]
+        if "l10n_ar_vat_afip_code" not in grupos._fields:
+            self.skipTest("Sin la localizacion argentina no hay como distinguir una percepcion del IVA.")
+        iva = grupos.search([("l10n_ar_vat_afip_code", "!=", False)], limit=1)
+        percepcion = grupos.search([("l10n_ar_vat_afip_code", "in", (False, ""))], limit=1)
+        if not iva or not percepcion:
+            self.skipTest("La base no tiene un grupo de IVA y uno de percepcion para armar el caso.")
+        self.tax_21.tax_group_id = iva
+        iibb_3 = self._create_tax("IIBB 3", 3.0)
+        iibb_15 = self._create_tax("IIBB 1,5", 1.5)
+        (iibb_3 | iibb_15).tax_group_id = percepcion
+
+        order = self.env["sale.order"].create(self._order_vals([(self.product_21, 10.0, 1000.0)]))
+        order.write({"order_line": [(0, 0, {"product_id": self.product_21.id, "product_uom_qty": 5.0})]})
+        order.order_line[0].tax_id = self.tax_21 | iibb_3
+        order.order_line[1].tax_id = self.tax_21 | iibb_15
+        self.assertEqual(len(order.order_line), 2, "Mismo IVA con distinta percepcion no es mezclar alicuotas.")
 
     def test_adding_another_rate_to_a_paid_gathering_is_blocked(self):
         # El caso exacto del PED 0000200002628: el anticipo se facturo al 21% y

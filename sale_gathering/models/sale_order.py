@@ -134,6 +134,7 @@ class SaleOrder(models.Model):
                 )
 
     def _action_confirm(self):
+        self._check_gathering_single_tax()
         for order in self.filtered("is_gathering"):
             if not order.amount_total:
                 raise ValidationError(
@@ -202,6 +203,22 @@ class SaleOrder(models.Model):
         """The tax sets of `lines`, keyed the way the canje pairs down payment and withdrawal."""
         return {frozenset(line.tax_id.ids) for line in lines if not line.display_type}
 
+    def _gathering_rate_taxes(self, taxes):
+        """Out of everything a line carries, the taxes that make up its rate.
+
+        Only VAT. A perception is not another rate: the fiscal position maps one per VAT, so
+        counting it would reject an order whose VAT is the same on every line. Where the
+        Argentinian localization is not installed there is nothing to tell them apart and
+        every tax counts.
+        """
+        if "l10n_ar_vat_afip_code" in self.env["account.tax.group"]._fields:
+            return taxes.filtered(lambda tax: tax.tax_group_id.l10n_ar_vat_afip_code)
+        return taxes
+
+    def _gathering_rate_keys(self, lines):
+        """The rates of `lines`, which is what a gathering order may not mix."""
+        return {frozenset(self._gathering_rate_taxes(line.tax_id).ids) for line in lines if not line.display_type}
+
     def _gathering_tax_names(self, keys):
         """`keys` spelled out for the user, who knows the rates and not the tax ids."""
         AccountTax = self.env["account.tax"]
@@ -217,11 +234,14 @@ class SaleOrder(models.Model):
         The canje deducts the down payment with an invoice line that carries its own taxes, so
         it can only match what was withdrawn under the same ones: a withdrawal of another rate
         is matched against nothing, deducted as 0 and charged again. Checked as lines are
-        created instead of with a constraint, so the orders already saved with mixed rates
-        still open and still write.
+        created and whenever one changes rate, instead of with a constraint, so the orders
+        already saved with mixed rates still open and still write.
+
+        What counts is the rate alone: `_check_gathering_withdrawal_taxes` is the one that
+        compares whole tax sets, because that is what the canje itself pairs on.
         """
         for order in self.filtered("is_gathering"):
-            keys = order._gathering_tax_keys(order.order_line.filtered(lambda line: not line.is_downpayment))
+            keys = order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment))
             if len(keys) > 1:
                 raise ValidationError(
                     _(

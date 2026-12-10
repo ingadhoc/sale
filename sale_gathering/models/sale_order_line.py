@@ -41,7 +41,11 @@ class SaleOrderLine(models.Model):
                     raise UserError(
                         _("It is not possible to add discounts once the product has been invoiced or delivered.")
                     )
-        return super().write(vals)
+        res = super().write(vals)
+        if "tax_id" in vals or "product_id" in vals:
+            # saving every line at one rate and editing one afterwards walked around the check
+            self.order_id._check_gathering_single_tax()
+        return res
 
     @api.constrains("discount")
     def _check_discount(self):
