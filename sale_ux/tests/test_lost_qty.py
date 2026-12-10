@@ -186,6 +186,30 @@ class TestLostQty(SaleUxCommon):
         self.assertEqual(line.product_uom_qty, 0.0)
         self.assertEqual(line.lost_qty, 20.0)
 
+    def test_typing_a_qty_on_an_unsold_line_sells_it(self):
+        """An unsold line that gets a quantity again is sold, so it is printed and shown on the portal."""
+        self._enable_lost_qty()
+        order = self._create_sale_order()
+        order.order_line.write({"is_sold": False, "lost_reason_id": self.lost_reason_price.id})
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 1.0
+                self.assertTrue(line_form.is_sold)
+
+        line = order.order_line
+        self.assertEqual(line.product_uom_qty, 1.0)
+        self.assertEqual(line.lost_qty, 2.0)
+        self.assertIn(line, order._get_order_lines_to_report())
+
+    def test_writing_a_qty_on_an_unsold_line_sells_it(self):
+        """The API and the import get the same rule as the form."""
+        order = self._create_sale_order()
+        order.order_line.write({"is_sold": False, "lost_reason_id": self.lost_reason_price.id})
+        order.order_line.write({"product_uom_qty": 1.0})
+
+        self.assertTrue(order.order_line.is_sold)
+        self.assertIn(order.order_line, order._get_order_lines_to_report())
+
     def test_unticking_sold_by_write_moves_the_whole_qty(self):
         """The editable list and the API write the field with no onchange: the move happens anyway."""
         order = self._create_sale_order()

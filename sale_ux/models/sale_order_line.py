@@ -107,18 +107,31 @@ class SaleOrderLine(models.Model):
         return line_vals
 
     def write(self, vals):
-        balance = ("is_sold" in vals or "lost_qty" in vals) and not self.env.context.get("skip_lost_qty_balance")
-        if not balance:
+        if self.env.context.get("skip_lost_qty_balance"):
             return super().write(vals)
-        for line in self:
-            super(SaleOrderLine, line).write(line._balance_lost_qty_vals(vals))
-        return True
+        if "is_sold" in vals or "lost_qty" in vals:
+            for line in self:
+                super(SaleOrderLine, line).write(line._balance_lost_qty_vals(vals))
+            return True
+        precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
+        if "product_uom_qty" in vals and not float_is_zero(vals["product_uom_qty"], precision_digits=precision):
+            # otherwise it is delivered and invoiced but left out of the printed quotation and the portal
+            unsold = self.filtered(lambda line: not line.is_sold)
+            if unsold:
+                super(SaleOrderLine, unsold).write({**vals, "is_sold": True})
+                rest = self - unsold
+                return super(SaleOrderLine, rest).write(vals) if rest else True
+        return super().write(vals)
 
     @api.onchange("product_uom_qty")
     def _onchange_product_uom_qty_quoted(self):
-        """Changing the ordered quantity moves the quoted total with it."""
+        """Changing the ordered quantity moves the quoted total with it, and an unsold line
+        that gets a quantity again is sold."""
+        precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         for line in self:
             line.quoted_qty = line.product_uom_qty + line.lost_qty
+            if not line.is_sold and not float_is_zero(line.product_uom_qty, precision_digits=precision):
+                line.is_sold = True
 
     @api.onchange("is_sold")
     def _onchange_is_sold(self):
