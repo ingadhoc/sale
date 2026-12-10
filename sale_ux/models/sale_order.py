@@ -24,7 +24,7 @@ class SaleOrder(models.Model):
             )
         return super().unlink()
 
-    internal_notes = fields.Html()
+    internal_notes = fields.Html(groups="base.group_user")
     payment_term_id = fields.Many2one(
         tracking=True,
     )
