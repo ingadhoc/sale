@@ -335,3 +335,54 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertNotEqual(isinstance(res, dict) and res.get("res_model"), "sale.return.close")
         self.assertEqual(returned.state, "done")
         self.assertEqual(line.product_uom_qty, 10.0)
+
+    def test_close_only_touches_returned_lines(self):
+        """Cerrar la venta desde una devolución de un producto no toca los otros productos de la venta."""
+        other = self.product.copy({"name": "Test Return Other"})
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        self.env["stock.quant"]._update_available_quantity(other, warehouse.lot_stock_id, 100.0)
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [
+                    (0, 0, {"product_id": self.product.id, "product_uom_qty": 10, "price_unit": 100.0}),
+                    (0, 0, {"product_id": other.id, "product_uom_qty": 10, "price_unit": 100.0}),
+                ],
+            }
+        )
+        order.action_confirm()
+        delivery = order.picking_ids
+        delivery.action_assign()
+        for move in delivery.move_ids:
+            move.quantity = 6
+        delivery.move_ids.picked = True
+        delivery._action_done()
+        returned = self.env["stock.picking"].browse(delivery.action_return()["res_id"])
+        returned.move_ids.filtered(lambda m: m.product_id == self.product).product_uom_qty = 2
+
+        self._validate_return(returned, close=True)
+
+        line = order.order_line.filtered(lambda line: line.product_id == self.product)
+        other_line = order.order_line - line
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(other_line.product_uom_qty, 10.0, "El producto que no se devolvió sigue pendiente.")
+
+    def test_close_with_return_backorder(self):
+        """Cerrar con una devolución validada en parte (crea backorder) no se frena por ese backorder."""
+        order = self._new_order(qty=10)
+        line = order.order_line
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=5)
+        returned.action_confirm()
+        returned.move_ids.quantity = 3
+        returned.move_ids.picked = True
+
+        res = self._validate_return(returned, close=True)
+        self.assertEqual(res["res_model"], "stock.backorder.confirmation")
+        self.env[res["res_model"]].with_context(**res["context"]).create({}).process()
+
+        self.assertEqual(returned.state, "done")
+        self.assertTrue(returned.backorder_ids)
+        self.assertEqual(line.product_uom_qty, 7.0)
+        self.assertEqual(line.quantity_returned, 3.0)

@@ -86,8 +86,16 @@ class SaleOrderLine(models.Model):
                 and m.to_refund
                 and m.product_uom_qty
             )
-        ).picking_id
+        ).picking_id - self.env["stock.picking"].browse(self.env.context.get("skip_open_return_ids", []))
         if open_returns:
+            if self.env.context.get("sale_return_close"):
+                raise UserError(
+                    _(
+                        "The sale cannot be closed while these other returns are open: %s. Validate or "
+                        "cancel them first, or choose Keep pending.",
+                        ", ".join(open_returns.mapped("name")),
+                    )
+                )
             raise UserError(
                 _(
                     "Validate or cancel these returns before cancelling the remaining quantity: %s",
@@ -197,6 +205,7 @@ class SaleOrderLine(models.Model):
         "move_ids.state",
         "move_ids.is_scrap",
         "move_ids.product_uom_qty",
+        "move_ids.quantity",
         "move_ids.uom_id",
     )
     def _compute_quantity_returned(self):
@@ -212,7 +221,7 @@ class SaleOrderLine(models.Model):
                 # In multi-step deliveries, we need to avoid counting the same return multiple times
                 for move in return_moves.filtered(lambda m: m.location_id.usage == "customer"):
                     quantity_returned += move.uom_id._compute_quantity(
-                        move.product_uom_qty, order_line.product_uom_id, rounding_method="HALF-UP"
+                        move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
                 # An Exchange delivers the returned products again: they are no longer returned
                 exchange_moves = order_line.move_ids.filtered(
@@ -220,7 +229,7 @@ class SaleOrderLine(models.Model):
                 )
                 for move in exchange_moves:
                     quantity_returned -= move.uom_id._compute_quantity(
-                        move.product_uom_qty, order_line.product_uom_id, rounding_method="HALF-UP"
+                        move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
                 quantity_returned = max(quantity_returned, 0.0)
                 bom_enable = "bom_ids" in self.env["product.template"]._fields

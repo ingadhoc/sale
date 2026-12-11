@@ -23,6 +23,7 @@ class StockPicking(models.Model):
         )
         return returns.move_ids.filtered(
             lambda m: m.state not in ("done", "cancel")
+            and m.product_uom_qty
             and m.location_id.usage == "customer"
             and m.to_refund
             and m.sale_line_id
@@ -45,5 +46,8 @@ class StockPicking(models.Model):
         if self.env.context.get("sale_return_close"):
             lines = self._get_sale_return_lines()
         res = super()._action_done()
-        lines.filtered(lambda line: line.delivery_status == "to deliver").button_cancel_remaining()
+        # the backorder of the return being validated is not another open return
+        lines.filtered(lambda line: line.delivery_status == "to deliver").with_context(
+            skip_open_return_ids=(self | self.backorder_ids).ids
+        ).button_cancel_remaining()
         return res
