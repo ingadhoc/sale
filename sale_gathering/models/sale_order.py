@@ -1,5 +1,5 @@
 from odoo import Command, _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import str2bool
 
 
@@ -250,7 +250,15 @@ class SaleOrder(models.Model):
                     lambda l: not l.is_downpayment and l.display_type == "product"
                 )
                 if not regular_lines:
-                    continue
+                    # Without products to discount, the down payment line would keep its full price
+                    raise UserError(
+                        _(
+                            "There are no products left to invoice in the gathering redemption of %(orders)s, so the"
+                            " gathering down payment cannot be discounted.\n\nAnother operation may have just invoiced"
+                            " them: reload the order and check what is still pending to invoice.",
+                            orders=", ".join(downpayment_lines.sale_line_ids.order_id.mapped("name")),
+                        )
+                    )
 
                 tax_groups = {}
                 for line in regular_lines:
