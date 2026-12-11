@@ -485,3 +485,19 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
 msgid "Will the returned products be delivered again to the customer?"
 msgstr "¿Lo devuelto se le va a volver a entregar al cliente?"
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/sale_order_line.py:0
+msgid ""
+"The sale cannot be closed while these other returns are open: %s. Validate "
+"or cancel them first, or choose Keep pending."
+msgstr ""
+"No se puede cerrar la venta mientras estas otras devoluciones estén "
+"abiertas: %s. Valídelas o cancélelas primero, o elija Dejar pendiente."
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/wizards/sale_order_cancel_remaining.py:0
+msgid "These orders have open returns and were not cancelled: %s"
+msgstr "Estos pedidos tienen devoluciones abiertas y no se cancelaron: %s"
