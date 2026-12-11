@@ -21,6 +21,10 @@ Sale Order Type Ux
 * Set in Invoice view form the field "Sale Type" readonly to states different than "draft".
 * Add fiscal position on sale types.
 * Allows select journal from another company.
+* Allows select a warehouse from another company, as the sale order does in Odoo 20. It is
+  what makes it possible for a company to sell the stock of another one without choosing
+  the warehouse by hand on every order. The operation type still has to belong to that
+  warehouse.
 * Add an operation type on sale types, limited to the delivery operation types of the
   warehouse of the type. The deliveries of the orders with that type use it, so it is
   possible to choose, for instance, the delivery slip book from the sale order type.
