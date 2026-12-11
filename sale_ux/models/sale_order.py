@@ -151,7 +151,9 @@ class SaleOrder(models.Model):
             )
 
     def action_cancel(self):
-        self._check_cancel_allowed()
+        # already cancelled orders are skipped: the standard mass cancel wizard passes the
+        # whole selection through here, and some of them were cancelled by the old path
+        self.filtered(lambda order: order.state != "cancel")._check_cancel_allowed()
         if any(order.locked for order in self):
             return self._action_cancel()
         else:

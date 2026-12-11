@@ -322,6 +322,20 @@ class TestSaleOrder(SaleUxCommon):
 
         self.assertEqual(quotation.state, "cancel")
 
+    def test_action_cancel_skips_already_cancelled_orders(self):
+        """Test that an order cancelled by the old path does not block the recordset"""
+        blocking_order = self._create_sale_order()
+        self._prepare_order_for_invoicing(blocking_order)
+        invoice = blocking_order._create_invoices(final=True)[0]
+        invoice.action_post()
+        blocking_order._action_cancel()
+        self.assertEqual(blocking_order.state, "cancel")
+        quotation = self._create_sale_order()
+
+        (blocking_order | quotation).action_cancel()
+
+        self.assertEqual(quotation.state, "cancel")
+
     def test_action_cancel_on_several_orders_names_every_blocking_one(self):
         """Test that cancelling a recordset reports each order whose invoices block it"""
         orders = self.env["sale.order"]
