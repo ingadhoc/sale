@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-29 18:11+0000\n"
-"PO-Revision-Date: 2026-10-29 18:11+0000\n"
+"POT-Creation-Date: 2026-12-11 12:14+0000\n"
+"PO-Revision-Date: 2026-12-11 12:14+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -110,8 +110,18 @@ msgid ""
 msgstr ""
 
 #. module: sale_stock_ux
-#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_line__all_qty_delivered
-msgid "All Delivered"
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid ""
+"<strong>Close the sale</strong>: the customer keeps what is left. The "
+"ordered quantity is set to the delivered quantity, so the returned products "
+"are not invoiced (or a credit note is pending if they were)."
+msgstr ""
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid ""
+"<strong>Keep pending</strong>: the returned products will be delivered "
+"again. The sale stays to deliver and to invoice for the ordered quantity."
 msgstr ""
 
 #. module: sale_stock_ux
@@ -124,6 +134,7 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_order_cancel_remaining_form
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
 msgid "Cancel"
 msgstr ""
 
@@ -143,6 +154,16 @@ msgid ""
 msgstr ""
 
 #. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid "Close the sale"
+msgstr ""
+
+#. module: sale_stock_ux
+#: model:ir.model,name:sale_stock_ux.model_sale_return_close
+msgid "Close the sale on a customer return"
+msgstr ""
+
+#. module: sale_stock_ux
 #: model:ir.model,name:sale_stock_ux.model_res_config_settings
 msgid "Config Settings"
 msgstr ""
@@ -154,12 +175,20 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__create_uid
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__create_uid
 msgid "Created by"
 msgstr ""
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__create_date
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__create_date
 msgid "Created on"
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/stock_picking.py:0
+msgid "Customer return"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -173,14 +202,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_line__display_name
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_forecasted_product_product__display_name
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_move__display_name
+#: model:ir.model.fields,field_description:sale_stock_ux.field_stock_picking__display_name
 msgid "Display Name"
-msgstr ""
-
-#. module: sale_stock_ux
-#: model:ir.model.fields,help:sale_stock_ux.field_sale_order_line__all_qty_delivered
-msgid "Everything delivered without discounting the returns"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -208,8 +234,10 @@ msgstr ""
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_line__id
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_forecasted_product_product__id
 #: model:ir.model.fields,field_description:sale_stock_ux.field_stock_move__id
+#: model:ir.model.fields,field_description:sale_stock_ux.field_stock_picking__id
 msgid "ID"
 msgstr ""
 
@@ -219,12 +247,19 @@ msgid "Is Exchange Move"
 msgstr ""
 
 #. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid "Keep pending"
+msgstr ""
+
+#. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__write_uid
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__write_uid
 msgid "Last Updated by"
 msgstr ""
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_sale_order_cancel_remaining__write_date
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__write_date
 msgid "Last Updated on"
 msgstr ""
 
@@ -268,6 +303,11 @@ msgid "Ordered quantity decreased!"
 msgstr ""
 
 #. module: sale_stock_ux
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__picking_ids
+msgid "Picking"
+msgstr ""
+
+#. module: sale_stock_ux
 #: model:ir.model.fields,field_description:sale_stock_ux.field_res_config_settings__propagate_uom
 msgid "Propagate Unit of Measure"
 msgstr ""
@@ -285,6 +325,7 @@ msgid "Returned Quantity"
 msgstr ""
 
 #. module: sale_stock_ux
+#: model:ir.model.fields,field_description:sale_stock_ux.field_sale_return_close__sale_order_ids
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_move_form
 msgid "Sale Order"
 msgstr ""
@@ -353,6 +394,20 @@ msgid ""
 msgstr ""
 
 #. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/sale_order_line.py:0
+msgid ""
+"The sale cannot be closed while these other returns are open: %s. Validate "
+"or cancel them first, or choose Keep pending."
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/wizards/sale_order_cancel_remaining.py:0
+msgid "These orders have open returns and were not cancelled: %s"
+msgstr ""
+
+#. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_order_form
 msgid ""
 "This will set line quantity equal to delivery qty and will cancel remaining "
@@ -363,6 +418,11 @@ msgstr ""
 #: model:ir.model.fields.selection,name:sale_stock_ux.selection__sale_order_line__delivery_status__to_deliver
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_sales_order_line_filter
 msgid "To Deliver"
+msgstr ""
+
+#. module: sale_stock_ux
+#: model:ir.model,name:sale_stock_ux.model_stock_picking
+msgid "Transfer"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -377,6 +437,19 @@ msgstr ""
 msgid ""
 "Use the same UoM in the picking of the one selected in the sale order "
 "(instead of the default UoM of the product)"
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/sale_order_line.py:0
+msgid ""
+"Validate or cancel these returns before cancelling the remaining quantity: "
+"%s"
+msgstr ""
+
+#. module: sale_stock_ux
+#: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
+msgid "Will the returned products be delivered again to the customer?"
 msgstr ""
 
 #. module: sale_stock_ux

@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
 
 
 class TaskStopRunningTimersConfirmation(models.TransientModel):
@@ -14,6 +14,24 @@ class TaskStopRunningTimersConfirmation(models.TransientModel):
         return self.env["sale.order"].browse(self.env.context.get("active_ids", [])).mapped("order_line")
 
     def action_confirm(self):
-        self.sale_order_line_ids.filtered(lambda x: x.delivery_status == "to deliver").with_context(
-            cancel_from_order=True
-        ).button_cancel_remaining()
+        lines = self.sale_order_line_ids.filtered(
+            lambda x: x.delivery_status == "to deliver" and x.product_id.type != "service"
+        )
+        # an order with open returns is skipped instead of stopping the others
+        skipped = lines.filtered(lambda line: line._get_open_returns()).order_id
+        (lines - skipped.order_line).with_context(cancel_from_order=True).button_cancel_remaining()
+        if not skipped:
+            return {"type": "ir.actions.act_window_close"}
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "type": "warning",
+                "sticky": True,
+                "message": _(
+                    "These orders have open returns and were not cancelled: %s",
+                    ", ".join(skipped.mapped("name")),
+                ),
+                "next": {"type": "ir.actions.act_window_close"},
+            },
+        }
