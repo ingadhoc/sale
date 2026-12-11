@@ -78,15 +78,7 @@ class SaleOrderLine(models.Model):
         # la cantidad entregada cuando todo el kit se entregó. Cuestión que,
         # por ahora, desactivamos la cancelación de kits
 
-        # an open return still counts as coming back for Odoo: cancelling now would deliver it again
-        open_returns = self.move_ids.filtered(
-            lambda m: (
-                m.state not in ("done", "cancel")
-                and m.location_id.usage == "customer"
-                and m.to_refund
-                and m.product_uom_qty
-            )
-        ).picking_id - self.env["stock.picking"].browse(self.env.context.get("skip_open_return_ids", []))
+        open_returns = self._get_open_returns()
         if open_returns:
             if self.env.context.get("sale_return_close"):
                 raise UserError(
@@ -146,6 +138,17 @@ class SaleOrderLine(models.Model):
         # Volver a bloquear las órdenes que estaban bloqueadas sin generar mensaje
         if orders_to_relock:
             orders_to_relock.with_context(tracking_disable=True).write({"locked": True})
+
+    def _get_open_returns(self):
+        """Customer returns of the lines still to validate: Odoo already counts them as coming back."""
+        return self.move_ids.filtered(
+            lambda m: (
+                m.state not in ("done", "cancel")
+                and m.location_id.usage == "customer"
+                and m.to_refund
+                and m.product_uom_qty
+            )
+        ).picking_id - self.env["stock.picking"].browse(self.env.context.get("skip_open_return_ids", []))
 
     def _get_pending_exchange_qty(self):
         """Quantity still on its way to the customer to replace a return (Exchange)."""

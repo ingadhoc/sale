@@ -386,3 +386,25 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertTrue(returned.backorder_ids)
         self.assertEqual(line.product_uom_qty, 7.0)
         self.assertEqual(line.quantity_returned, 3.0)
+
+    def test_mass_cancel_skips_orders_with_open_returns(self):
+        """La cancelación masiva saltea la venta con una devolución abierta y cancela las demás."""
+        orders = self.env["sale.order"]
+        for _i in range(2):
+            order = self._new_order(qty=10)
+            delivery = order.picking_ids
+            delivery.action_assign()
+            delivery.move_ids.quantity = 6
+            delivery.move_ids.picked = True
+            delivery.with_context(cancel_backorder=False)._action_done()
+            orders |= order
+        order_open, order_ok = orders
+        self._return(order_open.picking_ids.filtered(lambda p: p.state == "done"), qty=2)
+
+        wizard = self.env["sale.order.cancel.remaining"].with_context(active_ids=orders.ids).create({})
+        res = wizard.action_confirm()
+
+        self.assertEqual(res["tag"], "display_notification")
+        self.assertIn(order_open.name, res["params"]["message"])
+        self.assertEqual(order_open.order_line.product_uom_qty, 10)
+        self.assertEqual(order_ok.order_line.product_uom_qty, 6)
