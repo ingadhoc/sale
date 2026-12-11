@@ -37,7 +37,10 @@ class AccountMove(models.Model):
             new_currency = self.journal_id.currency_id
             if new_currency != self.currency_id:
                 self.currency_id = new_currency
-        if self.state == "draft" and self._get_last_sequence() and self.name and self.name != "/":
+        # company_id can still be empty here because _compute_sale_type_id calls this
+        # method while company_id is being computed, and the sequence lookup needs the
+        # company to resolve the fiscal year of a journal numbered by year range.
+        if self.company_id and self.state == "draft" and self._get_last_sequence() and self.name and self.name != "/":
             self.name = "/"
 
     def action_post(self):
