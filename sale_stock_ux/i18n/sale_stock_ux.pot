@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:17+0000\n"
-"PO-Revision-Date: 2026-12-02 16:17+0000\n"
+"POT-Creation-Date: 2026-12-11 12:14+0000\n"
+"PO-Revision-Date: 2026-12-11 12:14+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -391,6 +391,20 @@ msgstr ""
 msgid ""
 "The quantity of every line still to deliver will be set to the delivered "
 "quantity and its pending moves will be cancelled. This cannot be undone."
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/sale_order_line.py:0
+msgid ""
+"The sale cannot be closed while these other returns are open: %s. Validate "
+"or cancel them first, or choose Keep pending."
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/wizards/sale_order_cancel_remaining.py:0
+msgid "These orders have open returns and were not cancelled: %s"
 msgstr ""
 
 #. module: sale_stock_ux
