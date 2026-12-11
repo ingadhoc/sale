@@ -54,7 +54,9 @@ class StockReturnPicking(models.TransientModel):
         # ``return_id`` solo está poblado cuando el picking ES, a su vez, una
         # devolución. ``sale_id`` acota la advertencia a pickings ligados a una
         # OV (en compras / movimientos sueltos "Para abonar" no repercute).
-        return bool(picking.return_id and picking.sale_id)
+        # Only a return coming from the customer is counted in quantity_returned:
+        # returning an internal step of a multi-step delivery is harmless.
+        return bool(picking.return_id and picking.sale_id and picking.location_id.usage == "customer")
 
     def _action_warn_return_of_sale_return(self):
         """Reabre el mismo wizard mostrando la advertencia no bloqueante."""
