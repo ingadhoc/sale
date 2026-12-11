@@ -102,6 +102,22 @@ class TestReturnOfReturn(TransactionCase):
         self.assertEqual(new_picking.return_id, returned)
         self.assertNotIn(new_picking, pickings_before)
 
+    def test_return_of_internal_pick_return_does_not_warn(self):
+        """Sending a returned pick back to the output location never reaches the customer."""
+        warehouse = self.sale_order.warehouse_id
+        warehouse.delivery_steps = "pick_ship"
+        order = self.sale_order.copy()
+        order.action_confirm()
+        pick = order.picking_ids.filtered(lambda p: p.picking_type_id == warehouse.pick_type_id)
+        self._validate(pick)
+        pick_return = self._make_return(pick)
+        self._validate(pick_return)
+        self.assertEqual(pick_return.sale_id, order)
+
+        action = self._make_return_wizard(pick_return).action_create_returns()
+        self.assertEqual(action["res_model"], "stock.picking")
+        self.assertEqual(self.env["stock.picking"].browse(action["res_id"]).return_id, pick_return)
+
     def test_exchange_from_original_delivery_is_allowed(self):
         """El flujo de exchange (action_create_exchanges) no debe advertir."""
         wizard = (
