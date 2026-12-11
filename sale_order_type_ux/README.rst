@@ -26,6 +26,9 @@ Sale Order Type Ux
   possible to choose, for instance, the delivery slip book from the sale order type.
   With deliveries in two or three steps only the last step, the one that goes to the
   customer, uses it. If it is empty the behaviour is the usual one.
+* The operation type of the sale type can be one of a warehouse of another company, which is
+  what the warehouse of the type accepts since Odoo 20. It still has to belong to that
+  warehouse.
 * When the order type invoices in another company, the invoice gets the fiscal position
   of that company and its taxes, instead of keeping the ones of the company that sells.
   Unless the order type already has a fiscal position, which is kept as it is.
