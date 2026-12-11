@@ -217,6 +217,22 @@ msgstr ""
 "la orden. Orden: %s"
 
 #. module: sale_gathering
+#. odoo-python
+#: code:addons/sale_gathering/models/sale_order.py:0
+msgid ""
+"There are no products left to invoice in the gathering redemption of "
+"%(orders)s, so the gathering down payment cannot be discounted.\n"
+"\n"
+"Another operation may have just invoiced them: reload the order and check "
+"what is still pending to invoice."
+msgstr ""
+"No quedan productos por facturar en el canje de acopio de %(orders)s, por lo "
+"que no se puede descontar el anticipo de acopio.\n"
+"\n"
+"Puede que otra operación los haya facturado recién: actualice el pedido y "
+"revise qué queda pendiente de facturar."
+
+#. module: sale_gathering
 #: model:ir.model.fields,field_description:sale_gathering.field_sale_order__withdrawn_amount
 msgid "Withdrawn Amount"
 msgstr "Monto retirado"
