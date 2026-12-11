@@ -10,7 +10,7 @@
                     Will the returned products be delivered again to the customer?
                 </p>
                 <ul>
-                    <li><strong>Close the sale</strong>: the customer keeps what is left. The ordered quantity is set to the delivered quantity, so the returned products are not invoiced (or a credit note is pending if they were).</li>
+                    <li><strong>Close the sale</strong>: the customer keeps what is left. The ordered quantity is set to the delivered quantity, so the returned products are not invoiced (or a credit note is pending if they were), and anything still to deliver is cancelled.</li>
                     <li><strong>Keep pending</strong>: the returned products will be delivered again. The sale stays to deliver and to invoice for the ordered quantity.</li>
                 </ul>
                 <field name="sale_order_ids" widget="many2many_tags" readonly="1"/>
