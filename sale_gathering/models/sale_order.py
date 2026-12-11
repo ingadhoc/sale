@@ -114,9 +114,18 @@ class SaleOrder(models.Model):
         """Return the invoiceable lines for order `self`."""
         invoiceable_lines = super()._get_invoiceable_lines(final=final)
         for rec in self.filtered(lambda x: x.is_gathering and x.gathering_balance >= -1.0):
-            for line in rec.order_line.filtered("is_downpayment"):
-                if final:
-                    invoiceable_lines |= line
+            # the down payment is deducted from what is withdrawn now: with no product line left
+            # to invoice there is nothing to deduct it from and the whole gathering gets invoiced
+            withdrawn = invoiceable_lines.filtered(
+                lambda line: line.order_id == rec
+                and not line.is_downpayment
+                and line.display_type not in ["line_section", "line_note"]
+            )
+            downpayment_lines = rec.order_line.filtered("is_downpayment")
+            if not withdrawn:
+                invoiceable_lines -= downpayment_lines
+            elif final:
+                invoiceable_lines |= downpayment_lines
             invoiceable_lines = invoiceable_lines.filtered(
                 lambda line: line.display_type not in ["line_section", "line_note"]
             )
