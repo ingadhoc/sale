@@ -470,3 +470,17 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertFalse(returned.sale_return_closed)
         returned.action_exchange()
         self.assertEqual(order.order_line.product_uom_qty, 10.0)
+
+    def test_credit_note_from_invoice_warns(self):
+        """La NC desde la factura de una venta con productos avisa que conviene hacerla desde la venta."""
+        order = self._new_order(qty=10)
+        invoice = order._create_invoices()
+        invoice.action_post()
+
+        reversal = (
+            self.env["account.move.reversal"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"journal_id": invoice.journal_id.id})
+        )
+
+        self.assertTrue(reversal.sale_stock_warning)
