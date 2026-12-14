@@ -23,3 +23,4 @@ from . import test_sale_order_address_tracking
 from . import test_report_product_image
 from . import test_locked_order_lines
 from . import test_lost_qty
+from . import test_partner_shipping_domain
