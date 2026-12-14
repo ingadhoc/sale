@@ -198,7 +198,7 @@ class TestLostQty(SaleUxCommon):
 
         line = order.order_line
         self.assertEqual(line.product_uom_qty, 1.0)
-        self.assertEqual(line.lost_qty, 2.0)
+        self.assertEqual(line.lost_qty, 1.0, "the quantity comes out of the unsold column")
         self.assertIn(line, order._get_order_lines_to_report())
 
     def test_writing_a_qty_on_an_unsold_line_sells_it(self):
@@ -208,7 +208,78 @@ class TestLostQty(SaleUxCommon):
         order.order_line.write({"product_uom_qty": 1.0})
 
         self.assertTrue(order.order_line.is_sold)
+        self.assertEqual(order.order_line.lost_qty, 1.0)
         self.assertIn(order.order_line, order._get_order_lines_to_report())
+
+    def test_giving_the_qty_back_keeps_the_quoted_total(self):
+        """20 unsold with 10 given back to the line is 10 and 10, not 10 and 20."""
+        self._enable_lost_qty()
+        order = self._create_order_with_qty(20.0)
+        order.order_line.write({"is_sold": False, "lost_reason_id": self.lost_reason_price.id})
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 10.0
+                self.assertEqual(line_form.lost_qty, 10.0)
+
+        line = order.order_line
+        self.assertEqual(line.product_uom_qty, 10.0)
+        self.assertEqual(line.lost_qty, 10.0, "what the customer asked for does not change")
+
+    def test_writing_a_qty_back_keeps_the_quoted_total(self):
+        order = self._create_order_with_qty(20.0)
+        order.order_line.write({"is_sold": False, "lost_reason_id": self.lost_reason_price.id})
+        order.order_line.write({"product_uom_qty": 10.0})
+
+        self.assertEqual(order.order_line.product_uom_qty, 10.0)
+        self.assertEqual(order.order_line.lost_qty, 10.0)
+
+    def test_lost_qty_cannot_be_more_than_the_quoted_qty(self):
+        """Loading 5 unsold on a line of 2 leaves the 2 that were quoted, not 5."""
+        self._enable_lost_qty()
+        order = self._create_sale_order()
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.lost_qty = 5.0
+                self.assertEqual(line_form.lost_qty, 2.0)
+                self.assertEqual(line_form.product_uom_qty, 0.0)
+                line_form.lost_reason_id = self.lost_reason_stock
+
+        line = order.order_line
+        self.assertEqual(line.lost_qty, 2.0)
+        self.assertEqual(line.product_uom_qty, 0.0)
+
+    def test_writing_more_lost_qty_than_quoted_is_capped(self):
+        order = self._create_sale_order()
+        order.order_line.write({"lost_qty": 5.0, "lost_reason_id": self.lost_reason_stock.id})
+
+        self.assertEqual(order.order_line.lost_qty, 2.0)
+        self.assertEqual(order.order_line.product_uom_qty, 0.0)
+
+    def test_lowering_the_qty_of_a_line_without_loss_adds_none(self):
+        """A plain quantity change is still a plain quantity change: nothing becomes unsold."""
+        self._enable_lost_qty()
+        order = self._create_order_with_qty(20.0)
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 15.0
+                self.assertEqual(line_form.lost_qty, 0.0)
+
+        self.assertEqual(order.order_line.product_uom_qty, 15.0)
+        self.assertEqual(order.order_line.lost_qty, 0.0)
+
+    def test_asking_for_more_than_quoted_keeps_the_unsold_qty(self):
+        """Raising the quantity over the quoted total grows it: the loss already recorded stays."""
+        self._enable_lost_qty()
+        order = self._create_order_with_qty(20.0)
+        order.order_line.write({"lost_qty": 5.0, "lost_reason_id": self.lost_reason_stock.id})
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.product_uom_qty = 25.0
+                self.assertEqual(line_form.lost_qty, 5.0)
+
+        line = order.order_line
+        self.assertEqual(line.product_uom_qty, 25.0)
+        self.assertEqual(line.lost_qty, 5.0)
 
     def test_unticking_sold_by_write_moves_the_whole_qty(self):
         """The editable list and the API write the field with no onchange: the move happens anyway."""
