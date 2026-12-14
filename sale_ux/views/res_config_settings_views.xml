@@ -62,6 +62,10 @@
                         <button name="%(sale_ux.action_sale_order_line_lost_reason)d" type="action" string="Unsold Reasons" class="btn-link" icon="oi-arrow-right"/>
                     </div>
                 </setting>
+                <setting id="restrict_shipping_address"
+                         help="Offer only the addresses of the customer (and of its parent company) when choosing the delivery address on a sales order. Leave it off to be able to deliver to a third party, for example a drop shipping.">
+                    <field name="restrict_shipping_address"/>
+                </setting>
             </xpath>
         </field>
     </record>

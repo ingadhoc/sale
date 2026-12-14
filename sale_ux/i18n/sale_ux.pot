@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-03 16:40+0000\n"
-"PO-Revision-Date: 2026-11-03 16:40+0000\n"
+"POT-Creation-Date: 2026-12-14 18:00+0000\n"
+"PO-Revision-Date: 2026-12-14 18:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -66,8 +66,11 @@ msgid ""
 "#. Deleting price lists with confirmed sale orders is not permitted.\n"
 "#. Prevents deleting sale orders when they have associated invoices, preserving traceability.\n"
 "#. Add an action to assign an analytic account to sale order lines. Since v19 the analytic account is no longer a sale order header field: it lives in each line's analytic distribution, and the distribution widget does not allow creating analytic accounts inline. Select one or more sale orders in the list (or open one) and, in the actions menu, look for 'Set analytic account on lines'. A wizard lists the order lines (sections and notes excluded) with a checkbox per line plus a 'Select All' toggle, lets you pick or create an analytic account (the plan field feeds the quick-create), and assigns it at 100% to the selected lines.\n"
+"#. Add the optional column \"Price per Product Unit\" on the sale order lines (hidden by default): for lines sold in another unit of the same reference (e.g. a packaging), it shows the unit price in the product unit, for instance per kg, with the same tax criteria as the printed quotation. It is editable both ways and keeps a manual price, so a quantity change does not reset it. Localizations set the tax criteria by implementing `_get_report_price_unit()` on the sale order line.\n"
+"#. Add the setting \"Show Product Unit on Quotations\": on the quotation PDF and the online quotation, lines sold in another unit of the same reference show quantity and unit price in the product unit, with the line unit as a secondary detail.\n"
 "#. Add a \"Prices\" tab on the product form listing every pricelist (those with \"Show in products\" enabled) with the price it gives for that product. Each row has a button that opens the rules of that pricelist applying to the product, so the price can be edited without going to the pricelist. The list uses the domain of the pricing engine, so it also shows the global and category rules that set the price and are not loaded on the product, ordered most specific first. Creating a rule from there already comes with the pricelist and the product set.\n"
-"#. With the company setting \"Line Numbers\" on, number only the lines with a product: sections, subsections and notes get no number, as in 19. It applies to the order form, the quotation report and the online quotation.\n"
+"#. With the company setting \"Line Numbers\" on, number only the lines with a product: sections, subsections and notes get no number, as in 19. The summary rows of a section with \"Collapse Composition\" get none either, so the numbers of the form, the report and the online quotation match. It applies to the order form, the quotation report and the online quotation.\n"
+"#. Add a setting to restrict the delivery address of a sales order to the addresses of the customer (and of its parent company). Odoo offers every contact of the database, so on a customer with branches the salesperson has to find the right one among all of them, and can pick the address of another customer by mistake. The setting is off by default, because delivering to a third party (drop shipping, a building site) is a valid case.\n"
 "\n"
 "Installation\n"
 "============\n"
@@ -124,50 +127,6 @@ msgid ""
 msgstr ""
 
 #. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
-msgid ""
-"Adds a 'Sold' checkbox, an 'Unsold Quantity' column and its reason on "
-"quotation lines, to record what was quoted and not sold. Internal "
-"information: it is not shown on the printed quotation nor on the portal."
-msgstr ""
-
-#. module: sale_ux
-#: model:ir.model.fields,help:sale_ux.field_sale_order_line__lost_qty
-msgid ""
-"Quantity quoted to the customer but not sold, in the unit of measure of the "
-"line."
-msgstr ""
-
-#. module: sale_ux
-#: model:ir.model.fields,help:sale_ux.field_sale_order_line__quoted_qty
-msgid ""
-"Quantity quoted to the customer: the ordered quantity plus the unsold one. "
-"It is what the two columns share out while the quotation is edited."
-msgstr ""
-
-#. module: sale_ux
-#: model_terms:ir.actions.act_window,help:sale_ux.action_sale_order_line_lost_reason
-msgid ""
-"Record why a quoted quantity was not sold: price, out of stock, the customer"
-" changed their mind."
-msgstr ""
-
-#. module: sale_ux
-#: model:ir.model.fields,help:sale_ux.field_sale_order_line__is_sold
-msgid ""
-"Uncheck to record that the customer did not buy this line. The whole "
-"quantity moves to 'Unsold Quantity' and the line is neither delivered nor "
-"invoiced."
-msgstr ""
-
-#. module: sale_ux
-#. odoo-python
-#: code:addons/sale_ux/models/sale_order_line.py:0
-msgid ""
-"You must set an unsold reason for line \"%s\", which has an unsold quantity."
-msgstr ""
-
-#. module: sale_ux
 #: model:ir.model.fields.selection,name:sale_ux.selection__res_config_settings__product_image_size__256_100
 msgid "100x100px"
 msgstr ""
@@ -198,6 +157,11 @@ msgid "<span>·</span>"
 msgstr ""
 
 #. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
+msgid "<span>×</span>"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
 msgid "<strong>Sales</strong>"
 msgstr ""
@@ -205,6 +169,14 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_line_lost_reason__active
 msgid "Active"
+msgstr ""
+
+#. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Adds a 'Sold' checkbox, an 'Unsold Quantity' column and its reason on "
+"quotation lines, to record what was quoted and not sold. Internal "
+"information: it is not shown on the printed quotation nor on the portal."
 msgstr ""
 
 #. module: sale_ux
@@ -336,13 +308,13 @@ msgid "Crear proyecto y cuenta analitica sin compañia"
 msgstr ""
 
 #. module: sale_ux
-#: model_terms:ir.actions.act_window,help:sale_ux.action_sale_order_line_lost_reason
-msgid "Create a new unsold reason"
+#: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
+msgid "Create Date"
 msgstr ""
 
 #. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
-msgid "Create Date"
+#: model_terms:ir.actions.act_window,help:sale_ux.action_sale_order_line_lost_reason
+msgid "Create a new unsold reason"
 msgstr ""
 
 #. module: sale_ux
@@ -398,6 +370,11 @@ msgid "Deduct Price-Included Taxes"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_id
+msgid "Delivery Address"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
 msgid "Delivery:"
 msgstr ""
@@ -439,6 +416,11 @@ msgid "Do not send notes to invoices"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Domain applied to the delivery address field on the order form."
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Due Date"
 msgstr ""
@@ -457,11 +439,6 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_res_config_settings__cancel_old_quotations
 msgid "Enable automatic cancellation of old quotations."
-msgstr ""
-
-#. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "End Date"
 msgstr ""
 
 #. module: sale_ux
@@ -549,6 +526,11 @@ msgid "Internal Notes..."
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_invoice_id
+msgid "Invoice Address"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Invoice Lines"
 msgstr ""
@@ -592,14 +574,6 @@ msgid "Lines"
 msgstr ""
 
 #. module: sale_ux
-#: model:ir.model.fields,help:sale_ux.field_res_partner__specific_property_product_pricelist
-#: model:ir.model.fields,help:sale_ux.field_res_users__specific_property_product_pricelist
-msgid ""
-"Manually set a specific pricelist for this partner. If left blank, the "
-"system will automatically determine the best match based on priority rules."
-msgstr ""
-
-#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
 msgid "Lines with a quantity quoted and not sold"
 msgstr ""
@@ -607,6 +581,14 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__lost_qty_enabled
 msgid "Lost Qty Enabled"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_res_partner__specific_property_product_pricelist
+#: model:ir.model.fields,help:sale_ux.field_res_users__specific_property_product_pricelist
+msgid ""
+"Manually set a specific pricelist for this partner. If left blank, the "
+"system will automatically determine the best match based on priority rules."
 msgstr ""
 
 #. module: sale_ux
@@ -625,6 +607,18 @@ msgid "Name"
 msgstr ""
 
 #. module: sale_ux
+#. odoo-javascript
+#: code:addons/sale_ux/static/src/views/sale_template_dropdown.xml:0
+msgid "New"
+msgstr ""
+
+#. module: sale_ux
+#. odoo-javascript
+#: code:addons/sale_ux/static/src/views/sale_template_dropdown.xml:0
+msgid "New Quotation"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
 msgid "Not Invoiced"
 msgstr ""
@@ -637,6 +631,21 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_res_config_settings__days_to_keep_quotations
 msgid "Number of days to keep quotations before cancelling them."
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order."
+msgstr ""
+
+#. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order. Leave it off to be able to "
+"deliver to a third party, for example a drop shipping."
 msgstr ""
 
 #. module: sale_ux
@@ -695,6 +704,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
 msgid "Partial Sales"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Partner Shipping Domain"
 msgstr ""
 
 #. module: sale_ux
@@ -773,6 +787,26 @@ msgid "Qty"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order_line__lost_qty
+msgid ""
+"Quantity quoted to the customer but not sold, in the unit of measure of the "
+"line."
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order_line__quoted_qty
+msgid ""
+"Quantity quoted to the customer: the ordered quantity plus the unsold one. "
+"It is what the two columns share out while the quotation is edited."
+msgstr ""
+
+#. module: sale_ux
+#. odoo-javascript
+#: code:addons/sale_ux/static/src/views/sale_template_dropdown.xml:0
+msgid "Quotation templates"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_filter
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
 msgid "Quotations"
@@ -781,6 +815,13 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order_line__quoted_qty
 msgid "Quoted Quantity"
+msgstr ""
+
+#. module: sale_ux
+#: model_terms:ir.actions.act_window,help:sale_ux.action_sale_order_line_lost_reason
+msgid ""
+"Record why a quoted quantity was not sold: price, out of stock, the customer"
+" changed their mind."
 msgstr ""
 
 #. module: sale_ux
@@ -796,6 +837,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Residual"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid "Restrict delivery address to the customer"
 msgstr ""
 
 #. module: sale_ux
@@ -949,11 +995,6 @@ msgid "Sold"
 msgstr ""
 
 #. module: sale_ux
-#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
-msgid "Start Date"
-msgstr ""
-
-#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_sales_order_line_filter
 msgid "Status"
 msgstr ""
@@ -1042,6 +1083,14 @@ msgid "Unable to cancel %s. You must first cancel related bills and pickings."
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order_line__is_sold
+msgid ""
+"Uncheck to record that the customer did not buy this line. The whole "
+"quantity moves to 'Unsold Quantity' and the line is neither delivered nor "
+"invoiced."
+msgstr ""
+
+#. module: sale_ux
 #: model:ir.model.fields,help:sale_ux.field_sale_order__amount_uninvoiced
 msgid "Uninvoiced amount, regardless of invoice policy."
 msgstr ""
@@ -1105,6 +1154,12 @@ msgstr ""
 #. module: sale_ux
 #. odoo-python
 #: code:addons/sale_ux/models/sale_order.py:0
+msgid "You cannot add lines to blocked sale orders."
+msgstr ""
+
+#. module: sale_ux
+#. odoo-python
+#: code:addons/sale_ux/models/sale_order.py:0
 msgid ""
 "You cannot delete this sales order because it has related invoices. To "
 "preserve traceability, the record must remain archived or canceled."
@@ -1114,6 +1169,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_ux/models/sale_order.py:0
 msgid "You cannot modify already locked orders."
+msgstr ""
+
+#. module: sale_ux
+#. odoo-python
+#: code:addons/sale_ux/models/sale_order_line.py:0
+msgid ""
+"You must set an unsold reason for line \"%s\", which has an unsold quantity."
 msgstr ""
 
 #. module: sale_ux
