@@ -21,6 +21,8 @@ class SaleOrder(models.Model):
     )
 
     def action_confirm_distributor(self):
+        # the confirmation runs as superuser below: make sure the caller can write the orders
+        self.check_access("write")
         # the distributor gets a chatter message instead of the exception popup, so the
         # detection must not roll back: with this key detect_exceptions() returns the
         # rules that apply, as it did before the base_exception refactor, instead of
