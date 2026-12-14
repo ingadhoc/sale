@@ -161,11 +161,16 @@ class SaleOrderLine(models.Model):
             orders_to_relock.with_context(tracking_disable=True).write({"locked": True})
 
     def _get_open_returns(self):
-        """Customer returns of the lines still to validate: Odoo already counts them as coming back."""
+        """Customer returns of the lines still to validate: Odoo already counts them as coming back.
+
+        Only returns made with Return: the receipt Odoo creates by itself when cancelling quantity already
+        picked in a 2 or 3 steps delivery is not one, and blocking on it would leave the sale stuck.
+        """
         return self.move_ids.filtered(
             lambda m: (
                 m.state not in ("done", "cancel")
                 and m.location_id.usage == "customer"
+                and m.origin_returned_move_id
                 and m.to_refund
                 and m.product_uom_qty
             )

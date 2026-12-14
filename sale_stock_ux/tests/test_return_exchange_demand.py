@@ -408,3 +408,42 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertIn(order_open.name, res["params"]["message"])
         self.assertEqual(order_open.order_line.product_uom_qty, 10)
         self.assertEqual(order_ok.order_line.product_uom_qty, 6)
+
+    def test_cancel_remaining_after_return_from_pack(self):
+        """3 pasos: devolver desde el pack y cancelar el remanente no deja la venta trabada.
+
+        Odoo crea solo una recepción desde el cliente con lo que sobra del envío: no es una devolución
+        hecha con Devolver, así que no frena el próximo cancelar remanente.
+        """
+        warehouse = self.env["stock.warehouse"].create(
+            {"name": "Test 3 steps", "code": "T3S", "delivery_steps": "pick_pack_ship"}
+        )
+        self.env["stock.quant"]._update_available_quantity(self.product, warehouse.lot_stock_id, 20.0)
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "warehouse_id": warehouse.id,
+                "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 10, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        line = order.order_line
+
+        def by_type(picking_type):
+            return order.picking_ids.filtered(lambda p: p.picking_type_id == picking_type and p.state != "done")
+
+        self._validate(by_type(warehouse.pick_type_id))
+        pack = by_type(warehouse.pack_type_id)
+        self._validate(pack)
+        self._validate(self._return(pack, qty=4))
+        out = by_type(warehouse.out_type_id)
+        out.action_assign()
+        out.move_ids.quantity = 6
+        out.move_ids.picked = True
+        out.with_context(cancel_backorder=False)._action_done()
+        self._validate(by_type(warehouse.pack_type_id))
+
+        line.button_cancel_remaining()
+        self.assertEqual(line.product_uom_qty, 6.0)
+        self.assertFalse(line._get_open_returns())
+        line.button_cancel_remaining()
