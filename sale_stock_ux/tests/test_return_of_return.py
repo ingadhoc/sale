@@ -102,6 +102,18 @@ class TestReturnOfReturn(TransactionCase):
         self.assertEqual(new_picking.return_id, returned)
         self.assertNotIn(new_picking, pickings_before)
 
+    def test_return_of_resent_goods_warns(self):
+        """Returning goods that were sent again to the customer still warns."""
+        returned = self._make_return(self.delivery, to_refund=True)
+        self._validate(returned)
+        wizard = self._make_return_wizard(returned)
+        resent = self.env["stock.picking"].browse(
+            wizard.with_context(skip_return_of_sale_return_check=True).action_create_returns()["res_id"]
+        )
+        self._validate(resent)
+        self.assertEqual(resent.location_dest_id.usage, "customer")
+        self._assert_warns_then_creates(resent, to_refund=True)
+
     def test_return_of_internal_pick_return_does_not_warn(self):
         """Sending a returned pick back to the output location never reaches the customer."""
         warehouse = self.sale_order.warehouse_id
