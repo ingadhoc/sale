@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_move_reversal" model="ir.ui.view">
+        <field name="model">account.move.reversal</field>
+        <field name="inherit_id" ref="account.view_account_move_reversal"/>
+        <field name="arch" type="xml">
+            <field name="move_type" position="after">
+                <field name="sale_stock_warning" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="not sale_stock_warning">
+                    This invoice comes from a sale with products to deliver. If the customer returned them, we recommend making the credit note from the sale: validate the return choosing <strong>Close the sale</strong> and then use <strong>Create invoice</strong> on the sale. A credit note made from here leaves the returned products to invoice again on the sale.
+                </div>
+            </field>
+        </field>
+    </record>
+</odoo>
