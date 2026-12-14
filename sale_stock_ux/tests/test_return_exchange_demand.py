@@ -447,3 +447,25 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertEqual(line.product_uom_qty, 6.0)
         self.assertFalse(line._get_open_returns())
         line.button_cancel_remaining()
+
+    def test_no_exchange_after_closing(self):
+        """Una devolución que cerró la venta no ofrece Cambio: entregaría más de lo pedido."""
+        order = self._new_order(qty=10)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+        self._validate_return(returned, close=True)
+
+        self.assertTrue(returned.sale_return_closed)
+        with self.assertRaises(UserError):
+            returned.action_exchange()
+
+        order = self._new_order(qty=10)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=6)
+        self._validate_return(returned, close=False)
+
+        self.assertFalse(returned.sale_return_closed)
+        returned.action_exchange()
+        self.assertEqual(order.order_line.product_uom_qty, 10.0)

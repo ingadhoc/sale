@@ -2,11 +2,16 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
-from odoo import _, models
+from odoo import _, fields, models
+from odoo.exceptions import UserError
 
 
 class StockPicking(models.Model):
     _inherit = "stock.picking"
+
+    sale_return_closed = fields.Boolean(
+        copy=False, readonly=True, help="The sale was closed when validating this customer return."
+    )
 
     def _prepare_return_move_default_values(self, move_id):
         vals = super()._prepare_return_move_default_values(move_id)
@@ -43,11 +48,24 @@ class StockPicking(models.Model):
 
     def _action_done(self):
         lines = self.env["sale.order.line"]
+        closed = self.env["stock.picking"]
         if self.env.context.get("sale_return_close"):
             lines = self._get_sale_return_lines()
+            closed = self.filtered(lambda p: p._get_sale_return_lines())
         res = super()._action_done()
         # the backorder of the return being validated is not another open return
         lines.filtered(lambda line: line.delivery_status == "to deliver").with_context(
             skip_open_return_ids=(self | self.backorder_ids).ids
         ).button_cancel_remaining()
+        closed.sale_return_closed = True
         return res
+
+    def action_exchange(self):
+        if self.sale_return_closed:
+            raise UserError(
+                _(
+                    "This return closed the sale, so the customer keeps what is left. To deliver the "
+                    "products again, increase the quantity on the sale order."
+                )
+            )
+        return super().action_exchange()
