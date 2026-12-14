@@ -20,9 +20,12 @@ class StockPicking(models.Model):
         return vals
 
     def _get_sale_return_lines(self):
-        """Sale lines of the customer returns in self still to validate, unless an Exchange already replaces them."""
+        """Sale lines of the customer returns in self still to validate, unless an Exchange already replaces them.
+
+        A dropship return goes from the customer straight to the vendor, so it is a customer return too.
+        """
         returns = self.filtered(
-            lambda p: p.picking_type_code == "incoming"
+            lambda p: p.picking_type_code in ("incoming", "dropship")
             and p.return_id
             and not p.return_ids.filtered(lambda r: r.state != "cancel")
         )

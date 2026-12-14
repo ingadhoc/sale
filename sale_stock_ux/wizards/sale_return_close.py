@@ -11,13 +11,25 @@ class SaleReturnClose(models.TransientModel):
 
     picking_ids = fields.Many2many("stock.picking", required=True)
     sale_order_ids = fields.Many2many("sale.order", compute="_compute_sale_order_ids")
+    purchase_order_names = fields.Char(compute="_compute_purchase_order_names")
 
     def _compute_sale_order_ids(self):
         for wizard in self:
             wizard.sale_order_ids = wizard.picking_ids._get_sale_return_lines().order_id
 
+    def _compute_purchase_order_names(self):
+        for wizard in self:
+            names = []
+            if "purchase_line_id" in self.env["stock.move"]._fields:
+                lines = wizard.picking_ids._get_sale_return_lines()
+                moves = wizard.picking_ids.move_ids.filtered(lambda m: m.sale_line_id in lines)
+                names = moves.purchase_line_id.order_id.mapped("name")
+            wizard.purchase_order_names = ", ".join(names)
+
+    # A dropship return also goes back to the vendor: the same answer is used for the purchase, so it is
+    # asked once (purchase_return_close is the key purchase_stock_ux reads)
     def action_close(self):
-        return self.picking_ids.with_context(sale_return_close=True).button_validate()
+        return self.picking_ids.with_context(sale_return_close=True, purchase_return_close=True).button_validate()
 
     def action_keep(self):
-        return self.picking_ids.with_context(sale_return_close=False).button_validate()
+        return self.picking_ids.with_context(sale_return_close=False, purchase_return_close=False).button_validate()

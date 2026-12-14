@@ -14,6 +14,9 @@
                     <li><strong>Keep pending</strong>: the returned products will be delivered again. The sale stays to deliver and to invoice for the ordered quantity.</li>
                 </ul>
                 <field name="sale_order_ids" widget="many2many_tags" readonly="1"/>
+                <p invisible="not purchase_order_names">
+                    The products go back to the vendor, so the same applies to the purchase: <field name="purchase_order_names" class="oe_inline" readonly="1"/>.
+                </p>
                 <footer>
                     <button string="Close the sale" name="action_close" type="object" class="btn-primary"/>
                     <button string="Keep pending" name="action_keep" type="object" class="btn-secondary"/>
