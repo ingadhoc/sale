@@ -9,8 +9,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 11:18+0000\n"
-"PO-Revision-Date: 2026-12-09 11:18+0000\n"
+"POT-Creation-Date: 2026-12-14 14:50+0000\n"
+"PO-Revision-Date: 2026-12-14 14:50+0000\n"
 "Last-Translator: Nicolas Col <nco@adhoc.inc>\n"
 "Language-Team: Spanish <https://translation.dev-adhoc.com/projects/sale-19-0/"
 "sale-19-0-sale_ux/es/>\n"
@@ -281,6 +281,11 @@ msgid "Deduct Price-Included Taxes"
 msgstr "Deducir impuestos incluidos en el precio"
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_id
+msgid "Delivery Address"
+msgstr "Dirección de entrega"
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
 msgid "Delivery Date:"
 msgstr "Fecha de Entrega:"
@@ -324,6 +329,13 @@ msgstr "Nombre"
 #: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__dont_send_notes_to_invoices
 msgid "Do not send notes to invoices"
 msgstr "No llevar las notas a las facturas."
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Domain applied to the delivery address field on the order form."
+msgstr ""
+"Dominio que se aplica al campo de dirección de entrega en el formulario de la "
+"orden."
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_advance_payment_inv__amount_total
@@ -447,6 +459,11 @@ msgid "Internal Notes..."
 msgstr "Notas Internas..."
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_invoice_id
+msgid "Invoice Address"
+msgstr "Dirección de factura"
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Invoice Lines"
 msgstr "Líneas de la factura"
@@ -557,6 +574,26 @@ msgid "Number of days to keep quotations before cancelling them."
 msgstr "Número de días para mantener las cotizaciones antes de cancelarlas."
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order."
+msgstr ""
+"Ofrecer solo las direcciones del cliente (y de su empresa matriz) al elegir "
+"la dirección de entrega en una orden de venta."
+
+#. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order. Leave it off to be able to "
+"deliver to a third party, for example a drop shipping."
+msgstr ""
+"Ofrecer solo las direcciones del cliente (y de su empresa matriz) al elegir "
+"la dirección de entrega en una orden de venta. Dejarlo desactivado para poder "
+"entregar a un tercero, por ejemplo en un drop shipping."
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_product_product__only_packagings
 #: model:ir.model.fields,field_description:sale_ux.field_product_template__only_packagings
 msgid "Only Packagings"
@@ -606,6 +643,11 @@ msgstr "Impuesto del originador"
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
 msgid "Partial Sales"
 msgstr "Ventas parciales"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Partner Shipping Domain"
+msgstr "Dominio de la dirección de entrega"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_sale_order__payment_term_id
@@ -727,6 +769,11 @@ msgstr "Informes"
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Residual"
 msgstr "Remanente"
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid "Restrict delivery address to the customer"
+msgstr "Restringir la dirección de entrega al cliente"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_form

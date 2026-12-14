@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 11:18+0000\n"
-"PO-Revision-Date: 2026-12-09 11:18+0000\n"
+"POT-Creation-Date: 2026-12-14 14:50+0000\n"
+"PO-Revision-Date: 2026-12-14 14:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -267,6 +267,11 @@ msgid "Deduct Price-Included Taxes"
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_id
+msgid "Delivery Address"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
 msgid "Delivery Date:"
 msgstr ""
@@ -311,6 +316,11 @@ msgstr ""
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__dont_send_notes_to_invoices
 msgid "Do not send notes to invoices"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Domain applied to the delivery address field on the order form."
 msgstr ""
 
 #. module: sale_ux
@@ -435,6 +445,11 @@ msgid "Internal Notes..."
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_invoice_id
+msgid "Invoice Address"
+msgstr ""
+
+#. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Invoice Lines"
 msgstr ""
@@ -540,9 +555,30 @@ msgid "Number of days to keep quotations before cancelling them."
 msgstr ""
 
 #. module: sale_ux
+#: model:ir.model.fields,help:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order."
+msgstr ""
+
+#. module: sale_ux
+#: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
+msgid ""
+"Offer only the addresses of the customer (and of its parent company) when "
+"choosing the delivery address on a sales order. Leave it off to be able to "
+"deliver to a third party, for example a drop shipping."
+msgstr ""
+
+#. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_product_product__only_packagings
 #: model:ir.model.fields,field_description:sale_ux.field_product_template__only_packagings
 msgid "Only Packagings"
+msgstr ""
+
+#. module: sale_ux
+#. odoo-python
+#: code:addons/sale_ux/models/product_template.py:0
+msgid "Only administrators can recompute the sale order images."
 msgstr ""
 
 #. module: sale_ux
@@ -581,6 +617,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.view_order_product_search
 msgid "Partial Sales"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_sale_order__partner_shipping_domain
+msgid "Partner Shipping Domain"
 msgstr ""
 
 #. module: sale_ux
@@ -702,6 +743,11 @@ msgstr ""
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_line_ux_form
 msgid "Residual"
+msgstr ""
+
+#. module: sale_ux
+#: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__restrict_shipping_address
+msgid "Restrict delivery address to the customer"
 msgstr ""
 
 #. module: sale_ux
