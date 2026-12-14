@@ -42,6 +42,7 @@
         "views/stock_picking_views.xml",
         "wizards/sale_order_cancel_remaining.xml",
         "wizards/sale_return_close.xml",
+        "wizards/account_move_reversal_views.xml",
         "wizards/res_config_settings_views.xml",
     ],
     "assets": {
