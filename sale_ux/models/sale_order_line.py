@@ -92,7 +92,8 @@ class SaleOrderLine(models.Model):
         quoted_qty = self.product_uom_qty + self.lost_qty
         if "lost_qty" in vals:
             if "product_uom_qty" not in vals:
-                line_vals["product_uom_qty"] = max(quoted_qty - vals["lost_qty"], 0.0)
+                line_vals["lost_qty"] = min(vals["lost_qty"], quoted_qty)
+                line_vals["product_uom_qty"] = quoted_qty - line_vals["lost_qty"]
             if float_is_zero(vals["lost_qty"], precision_digits=precision):
                 line_vals.setdefault("lost_reason_id", False)
             line_vals.setdefault("is_sold", not float_is_zero(line_vals["product_uom_qty"], precision_digits=precision))
@@ -115,21 +116,38 @@ class SaleOrderLine(models.Model):
             return True
         precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         if "product_uom_qty" in vals and not float_is_zero(vals["product_uom_qty"], precision_digits=precision):
-            # otherwise it is delivered and invoiced but left out of the printed quotation and the portal
-            unsold = self.filtered(lambda line: not line.is_sold)
-            if unsold:
-                super(SaleOrderLine, unsold).write({**vals, "is_sold": True})
-                rest = self - unsold
-                return super(SaleOrderLine, rest).write(vals) if rest else True
+            for line in self:
+                line_vals = dict(vals)
+                quoted_qty = line.product_uom_qty + line.lost_qty
+                if not float_is_zero(line.lost_qty, precision_digits=precision) and (
+                    float_compare(vals["product_uom_qty"], quoted_qty, precision_digits=precision) < 0
+                ):
+                    # quantity moves between the two columns: what was quoted does not change
+                    line_vals["lost_qty"] = quoted_qty - vals["product_uom_qty"]
+                if not line.is_sold:
+                    # otherwise it is delivered and invoiced but left out of the printed quotation
+                    # and the portal
+                    line_vals["is_sold"] = True
+                super(SaleOrderLine, line).write(line_vals)
+            return True
         return super().write(vals)
 
     @api.onchange("product_uom_qty")
     def _onchange_product_uom_qty_quoted(self):
-        """Changing the ordered quantity moves the quoted total with it, and an unsold line
-        that gets a quantity again is sold."""
+        """A line that already has an unsold quantity shares out the quoted total instead of
+        growing it: what the customer asked for does not change because quantity moves from one
+        column to the other. Asking for more than was quoted does grow the total, and an unsold
+        line that gets a quantity again is sold.
+        """
         precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         for line in self:
-            line.quoted_qty = line.product_uom_qty + line.lost_qty
+            fits_in_the_quoted_total = (
+                float_compare(line.product_uom_qty, line.quoted_qty, precision_digits=precision) < 0
+            )
+            if not float_is_zero(line.lost_qty, precision_digits=precision) and fits_in_the_quoted_total:
+                line.lost_qty = line.quoted_qty - line.product_uom_qty
+            else:
+                line.quoted_qty = line.product_uom_qty + line.lost_qty
             if not line.is_sold and not float_is_zero(line.product_uom_qty, precision_digits=precision):
                 line.is_sold = True
 
@@ -162,7 +180,9 @@ class SaleOrderLine(models.Model):
         """
         precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
         for line in self:
-            line.product_uom_qty = max(line.quoted_qty - line.lost_qty, 0.0)
+            # nothing can be lost beyond what was quoted
+            line.lost_qty = min(line.lost_qty, line.quoted_qty)
+            line.product_uom_qty = line.quoted_qty - line.lost_qty
             if float_is_zero(line.lost_qty, precision_digits=precision):
                 line.lost_reason_id = False
             # keep both controls coherent: nothing left to deliver means the line is not sold

@@ -183,7 +183,9 @@ class SaleOrderLine(models.Model):
             #         'You can not cancel remianing qty to deliver because '
             #         'there are more product invoiced than the delivered. '
             #         'You should correct invoice or ask for a refund'))
-            rec.with_context(skip_locked_order_line_check=True).product_uom_qty = (
+            # this flow books the cancelled quantity as unsold itself, right below, so the
+            # ordered quantity must not be shared out with the unsold column on the way
+            rec.with_context(skip_locked_order_line_check=True, skip_lost_qty_balance=True).product_uom_qty = (
                 rec.qty_delivered + rec.quantity_returned
             )
             # what was cancelled is recorded as quoted and not sold, with its reason
