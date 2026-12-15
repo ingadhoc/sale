@@ -158,12 +158,15 @@ class SaleOrderLine(models.Model):
         pack_enable = "pack_ok" in self.env["product.template"]._fields
         lost_reason_id = self.env.context.get("cancel_lost_reason_id")
         precision = self.env["decimal.precision"].precision_get("Product Unit of Measure")
-        for rec in self.filtered("product_id"):
-            # For product pack compatibility to cancel all of componept in case the product parent is cancel
-            if pack_enable and rec.product_id.pack_ok and rec.pack_type == "detailed" and rec.pack_child_line_ids:
-                rec.pack_child_line_ids.with_context(
-                    cancel_from_order=True, cancel_lost_reason_id=lost_reason_id
-                ).button_cancel_remaining()
+        lines = self.filtered("product_id")
+        packs = components = self.browse()
+        if pack_enable:
+            packs = lines.filtered(
+                lambda x: x.product_id.pack_ok and x.pack_type == "detailed" and x.pack_child_line_ids
+            )
+            components = packs.pack_child_line_ids
+        # the components of a selected pack, nested packs included, are cancelled through the pack
+        for rec in (packs - components) + (lines - packs - components):
             old_product_uom_qty = rec.product_uom_qty
 
             # Resetear printed=False en pickings asociados para evitar contra-entregas
@@ -183,9 +186,12 @@ class SaleOrderLine(models.Model):
             #         'You can not cancel remianing qty to deliver because '
             #         'there are more product invoiced than the delivered. '
             #         'You should correct invoice or ask for a refund'))
-            rec.with_context(skip_locked_order_line_check=True).product_uom_qty = (
-                rec.qty_delivered + rec.quantity_returned
-            )
+            line = rec.with_context(skip_locked_order_line_check=True)
+            if rec in packs:
+                # a pack's delivered qty comes from its components' qty, so the pack goes before them,
+                # without spreading its qty to them (update_prices): each one is cancelled to its own delivered qty
+                line = line.with_context(update_prices=True)
+            line.product_uom_qty = rec.qty_delivered + rec.quantity_returned
             # what was cancelled is recorded as quoted and not sold, with its reason
             cancelled_qty = old_product_uom_qty - rec.product_uom_qty
             if lost_reason_id and float_compare(cancelled_qty, 0.0, precision_digits=precision) > 0:
@@ -197,6 +203,11 @@ class SaleOrderLine(models.Model):
                 body=_('Cancel remaining call for line "%s" (id %s), line qty updated from %s to %s')
                 % (rec.name, rec.id, old_product_uom_qty, rec.product_uom_qty)
             )
+            # For product pack compatibility to cancel all of componept in case the product parent is cancel
+            if rec in packs:
+                rec.pack_child_line_ids.with_context(
+                    cancel_from_order=True, cancel_lost_reason_id=lost_reason_id
+                ).button_cancel_remaining()
 
         # Volver a bloquear las órdenes que estaban bloqueadas sin generar mensaje
         if orders_to_relock:

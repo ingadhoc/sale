@@ -116,3 +116,58 @@ class TestSaleStockProductPackUx(TestSaleProductPackBase):
 
         self.assertEqual(pack_line.quantity_returned, 1.0)
         self.assertEqual(pack_line.qty_to_invoice, 0.0)
+
+    def _deliver_packs(self, qty_by_component):
+        """Confirm 3 packs that create no move of their own and deliver part
+        of their components, leaving the rest in a backorder."""
+        self.pack.dont_create_move = True
+        pack_line = self._add_so_line()
+        pack_line.product_uom_qty = 3
+        sale = self.sale_order
+        # sale_exception can turn action_confirm() into a no-op.
+        if "ignore_exception" in sale._fields:
+            sale.ignore_exception = True
+        sale.action_confirm()
+        picking = sale.picking_ids
+        self.assertEqual(picking.move_ids.product_id, self.component1 | self.component2)
+        for move in picking.move_ids:
+            move.quantity = qty_by_component[move.product_id]
+        picking.move_ids.picked = True
+        picking.with_context(skip_backorder=True).button_validate()
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(pack_line.qty_delivered, 1.0)
+        return pack_line
+
+    def _assert_cancelled(self, pack_line, qty_by_component):
+        self.assertEqual(pack_line.product_uom_qty, 1.0)
+        self.assertEqual(pack_line.qty_delivered, 1.0)
+        for component in pack_line.pack_child_line_ids:
+            self.assertEqual(component.product_uom_qty, qty_by_component[component.product_id])
+        self.assertFalse(
+            self.sale_order.picking_ids.move_ids.filtered(lambda m: m.state not in ("done", "cancel")),
+            "Nothing should be left to deliver.",
+        )
+
+    def test_cancel_remaining_pack_line(self):
+        """Cancelling the remaining qty of a detailed pack keeps the pack at
+        what was delivered and does not order its components again."""
+        delivered = {self.component1: 2.0, self.component2: 1.0}
+        pack_line = self._deliver_packs(delivered)
+        pack_line.button_cancel_remaining()
+        self._assert_cancelled(pack_line, delivered)
+
+    def test_cancel_remaining_pack_with_its_components(self):
+        """The order's wizard selects the pack together with its components:
+        the result is the same as cancelling the pack alone."""
+        delivered = {self.component1: 2.0, self.component2: 1.0}
+        pack_line = self._deliver_packs(delivered)
+        self.sale_order.order_line.button_cancel_remaining()
+        self._assert_cancelled(pack_line, delivered)
+
+    def test_cancel_remaining_pack_with_uneven_components(self):
+        """A component delivered beyond the delivered packs keeps what it
+        delivered: the pack's qty is not spread back to its components."""
+        delivered = {self.component1: 4.0, self.component2: 1.0}
+        pack_line = self._deliver_packs(delivered)
+        pack_line.button_cancel_remaining()
+        self._assert_cancelled(pack_line, delivered)
