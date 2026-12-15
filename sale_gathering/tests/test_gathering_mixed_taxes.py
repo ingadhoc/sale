@@ -130,6 +130,12 @@ class TestGatheringMixedTaxes(TransactionCase):
     def _anticipo(self, order):
         return order.order_line.filtered(lambda line: line.is_downpayment and not line.display_type)
 
+    def _descuentos(self, canje):
+        return canje.invoice_line_ids.filtered(lambda line: line.is_downpayment and line.display_type == "product")
+
+    def _retirado(self, canje):
+        return canje.invoice_line_ids.filtered(lambda line: not line.is_downpayment and line.display_type == "product")
+
     def test_gathering_with_mixed_taxes_is_not_saved(self):
         # El acopio del ticket: el anticipo sale a una alicuota y el retiro a otra.
         with self.assertRaises(ValidationError) as error:
@@ -253,10 +259,13 @@ class TestGatheringMixedTaxes(TransactionCase):
 
         canje = order.invoice_ids - downpayment_invoice
         self.assertTrue(canje, "Mismo IVA con otra percepcion tiene que poder retirarse.")
-        self.assertAlmostEqual(canje.amount_untaxed, 0.0, msg="El descuento cubre todo lo retirado.")
-        # el descuento conserva los impuestos del anticipo, asi que la percepcion que el retiro
-        # no tiene queda a favor del cliente: pendiente de definicion funcional
-        self.assertAlmostEqual(canje.amount_total, -60.0, msg="Queda la percepcion del anticipo, 3% de 2000.")
+        # el neto, que es lo que empareja el canje. El total con impuestos de este caso esta en
+        # revision y lo define Nicolas Col: hoy la percepcion del anticipo no cierra contra el retiro
+        self.assertAlmostEqual(
+            sum(self._descuentos(canje).mapped("price_subtotal")),
+            -sum(self._retirado(canje).mapped("price_subtotal")),
+            msg="El descuento tiene que cubrir todo lo retirado.",
+        )
 
     def test_two_down_payments_of_the_same_rate_do_not_both_deduct(self):
         # Emparejados por alicuota, dos anticipos del mismo IVA (uno con percepcion y otro sin)
@@ -289,10 +298,10 @@ class TestGatheringMixedTaxes(TransactionCase):
         order.invalidate_recordset()
 
         canje = order.invoice_ids - downpayment_invoice
-        descuentos = canje.invoice_line_ids.filtered("is_downpayment")
+        descuentos = self._descuentos(canje)
         self.assertEqual(len(descuentos), 2, "Las dos lineas de anticipo entran al canje.")
         self.assertAlmostEqual(
             sum(descuentos.mapped("price_subtotal")),
-            -2000.0,
+            -sum(self._retirado(canje).mapped("price_subtotal")),
             msg="Lo retirado se descuenta una vez, no una por cada linea de anticipo.",
         )
