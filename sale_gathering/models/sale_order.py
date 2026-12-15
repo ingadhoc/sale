@@ -199,10 +199,6 @@ class SaleOrder(models.Model):
     def _get_protected_fields(self):
         return super()._get_protected_fields() + ["is_gathering"]
 
-    def _gathering_tax_keys(self, lines):
-        """The tax sets of `lines`, keyed the way the canje pairs down payment and withdrawal."""
-        return {frozenset(line.tax_id.ids) for line in lines if not line.display_type}
-
     def _gathering_rate_taxes(self, taxes):
         """Out of everything a line carries, the taxes that make up its rate.
 
@@ -241,8 +237,7 @@ class SaleOrder(models.Model):
         created and whenever one changes rate, instead of with a constraint, so the orders
         already saved with mixed rates still open and still write.
 
-        What counts is the rate alone: `_check_gathering_withdrawal_taxes` is the one that
-        compares whole tax sets, because that is what the canje itself pairs on.
+        What counts is the rate alone, here and in the canje: perceptions are ignored.
         """
         for order in self.filtered("is_gathering"):
             keys = order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment))
@@ -267,11 +262,11 @@ class SaleOrder(models.Model):
         gathering already covered.
         """
         for order in self.filtered("is_gathering"):
-            downpayment_keys = order._gathering_tax_keys(order.order_line.filtered("is_downpayment"))
+            downpayment_keys = order._gathering_rate_keys(order.order_line.filtered("is_downpayment"))
             if not downpayment_keys:
                 continue
             withdrawn = order.order_line.filtered(lambda line: not line.is_downpayment and line.qty_to_invoice)
-            uncovered = order._gathering_tax_keys(withdrawn) - downpayment_keys
+            uncovered = order._gathering_rate_keys(withdrawn) - downpayment_keys
             if uncovered:
                 raise ValidationError(
                     _(
@@ -358,14 +353,18 @@ class SaleOrder(models.Model):
                 tax_groups = {}
                 for line in regular_lines:
                     if line.sale_line_ids:
-                        tax_key = frozenset(line.sale_line_ids.tax_id.ids)
+                        # paired by VAT rate only: perceptions may differ between down payment and withdrawal
+                        tax_key = frozenset(self._gathering_rate_taxes(line.sale_line_ids.tax_id).ids)
                         tax_groups.setdefault(tax_key, 0.0)
                         tax_groups[tax_key] += line.price_subtotal
 
                 for downpayment_line in downpayment_lines:
                     if downpayment_line.sale_line_ids:
-                        downpayment_tax_key = frozenset(downpayment_line.sale_line_ids.tax_id.ids)
-                        amount_for_this_tax_group = tax_groups.get(downpayment_tax_key, 0.0)
+                        downpayment_tax_key = frozenset(
+                            self._gathering_rate_taxes(downpayment_line.sale_line_ids.tax_id).ids
+                        )
+                        # pop: two down payments of the same rate must not both deduct the full amount
+                        amount_for_this_tax_group = tax_groups.pop(downpayment_tax_key, 0.0)
                         if amount_for_this_tax_group < 0.0:
                             sign = -1.0
                         else:

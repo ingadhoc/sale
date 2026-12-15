@@ -112,6 +112,24 @@ class TestGatheringMixedTaxes(TransactionCase):
         )
         line.invalidate_recordset(["tax_id"])
 
+    def _con_percepcion(self, amount=3.0):
+        """Deja el IVA del test en un grupo de IVA y devuelve una percepcion de `amount`.
+
+        Los grupos los crea el test: buscarlos en la base lo dejaba a merced de como este
+        armada, y en runbot la compania por defecto no tiene ninguno, asi que el caso de las
+        percepciones no se corria en ningun lado.
+        """
+        grupos = self.env["account.tax.group"]
+        if "l10n_ar_vat_afip_code" not in grupos._fields:
+            self.skipTest("Sin la localizacion argentina no hay como distinguir una percepcion del IVA.")
+        self.tax_21.tax_group_id = grupos.create({"name": "IVA del test", "l10n_ar_vat_afip_code": "5"})
+        percepcion = self._create_tax("IIBB %s" % amount, amount)
+        percepcion.tax_group_id = grupos.create({"name": "Percepcion del test"})
+        return percepcion
+
+    def _anticipo(self, order):
+        return order.order_line.filtered(lambda line: line.is_downpayment and not line.display_type)
+
     def test_gathering_with_mixed_taxes_is_not_saved(self):
         # El acopio del ticket: el anticipo sale a una alicuota y el retiro a otra.
         with self.assertRaises(ValidationError) as error:
@@ -177,18 +195,9 @@ class TestGatheringMixedTaxes(TransactionCase):
 
     def test_a_perception_is_not_another_rate(self):
         # Regla del equipo: las percepciones de IIBB no cuentan como alicuota.
-        grupos = self.env["account.tax.group"]
-        if "l10n_ar_vat_afip_code" not in grupos._fields:
-            self.skipTest("Sin la localizacion argentina no hay como distinguir una percepcion del IVA.")
-        de_la_compania = [("company_id", "=", self.env.company.id)]
-        iva = grupos.search(de_la_compania + [("l10n_ar_vat_afip_code", "!=", False)], limit=1)
-        percepcion = grupos.search(de_la_compania + [("l10n_ar_vat_afip_code", "in", (False, ""))], limit=1)
-        if not iva or not percepcion:
-            self.skipTest("La base no tiene un grupo de IVA y uno de percepcion para armar el caso.")
-        self.tax_21.tax_group_id = iva
-        iibb_3 = self._create_tax("IIBB 3", 3.0)
+        iibb_3 = self._con_percepcion()
         iibb_15 = self._create_tax("IIBB 1,5", 1.5)
-        (iibb_3 | iibb_15).tax_group_id = percepcion
+        iibb_15.tax_group_id = iibb_3.tax_group_id
 
         order = self.env["sale.order"].create(self._order_vals([(self.product_21, 10.0, 1000.0)]))
         order.write({"order_line": [(0, 0, {"product_id": self.product_21.id, "product_uom_qty": 5.0})]})
@@ -231,3 +240,59 @@ class TestGatheringMixedTaxes(TransactionCase):
                 {"advance_payment_method": "invoice_gathering_zero", "sale_order_ids": [(6, 0, order.ids)]}
             ).create_invoices()
         self.assertIn("IVA 10,5", str(error.exception))
+
+    def test_a_perception_only_on_the_down_payment_does_not_block_the_canje(self):
+        # Lo que pasa en produccion: la percepcion viene de la factura de anticipo y las lineas
+        # de producto no la tienen. El IVA es el mismo, asi que el retiro tiene que salir.
+        iibb = self._con_percepcion()
+        order, downpayment_invoice = self._gathered_order([(self.product_21, 10.0, 1000.0)])
+        self._anticipo(order).tax_id = self.tax_21 | iibb
+
+        self._withdraw(order, self.product_21, 2.0, 1000.0)
+        order.invalidate_recordset()
+
+        canje = order.invoice_ids - downpayment_invoice
+        self.assertTrue(canje, "Mismo IVA con otra percepcion tiene que poder retirarse.")
+        self.assertAlmostEqual(canje.amount_untaxed, 0.0, msg="El descuento cubre todo lo retirado.")
+        # el descuento conserva los impuestos del anticipo, asi que la percepcion que el retiro
+        # no tiene queda a favor del cliente: pendiente de definicion funcional
+        self.assertAlmostEqual(canje.amount_total, -60.0, msg="Queda la percepcion del anticipo, 3% de 2000.")
+
+    def test_two_down_payments_of_the_same_rate_do_not_both_deduct(self):
+        # Emparejados por alicuota, dos anticipos del mismo IVA (uno con percepcion y otro sin)
+        # coinciden los dos con el mismo retiro: si cada uno descontara el total, el canje
+        # devolveria el doble de lo retirado.
+        iibb = self._con_percepcion()
+        order, downpayment_invoice = self._gathered_order([(self.product_21, 10.0, 1000.0)])
+        anticipo = self._anticipo(order)
+        anticipo.tax_id = self.tax_21 | iibb
+        order.write(
+            {
+                "order_line": [
+                    (
+                        0,
+                        0,
+                        {
+                            "product_id": anticipo.product_id.id,
+                            "name": anticipo.name,
+                            "is_downpayment": True,
+                            "product_uom_qty": 0.0,
+                            "price_unit": 1000.0,
+                            "tax_id": [(6, 0, self.tax_21.ids)],
+                        },
+                    )
+                ]
+            }
+        )
+
+        self._withdraw(order, self.product_21, 2.0, 1000.0)
+        order.invalidate_recordset()
+
+        canje = order.invoice_ids - downpayment_invoice
+        descuentos = canje.invoice_line_ids.filtered("is_downpayment")
+        self.assertEqual(len(descuentos), 2, "Las dos lineas de anticipo entran al canje.")
+        self.assertAlmostEqual(
+            sum(descuentos.mapped("price_subtotal")),
+            -2000.0,
+            msg="Lo retirado se descuenta una vez, no una por cada linea de anticipo.",
+        )
