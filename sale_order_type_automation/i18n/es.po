@@ -509,7 +509,7 @@ msgstr "Validar factura"
 #. module: sale_order_type_automation
 #: model:ir.model.fields,field_description:sale_order_type_automation.field_sale_order_type__background_post
 msgid "Validate Invoice in Background"
-msgstr "Validar facturas en segundo plando"
+msgstr "Validar facturas en segundo plano"
 
 #. module: sale_order_type_automation
 #: model:ir.model.fields.selection,name:sale_order_type_automation.selection__sale_order_type__picking_atomation__validate_no_force
