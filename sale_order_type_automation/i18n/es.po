@@ -45,7 +45,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_order_type_automation/models/sale_order_type.py:0
 msgid "Company"
-msgstr ""
+msgstr "Compañía"
 
 #. module: sale_order_type_automation
 #. odoo-python
@@ -125,7 +125,7 @@ msgstr "Automatización de facturas (Validar)"
 #. odoo-python
 #: code:addons/sale_order_type_automation/models/sale_order_type.py:0
 msgid "Invoice Company"
-msgstr ""
+msgstr "Compañía de facturación"
 
 #. module: sale_order_type_automation
 #. odoo-python
@@ -243,8 +243,11 @@ msgstr "Bloquear OV al confirmar"
 #. module: sale_order_type_automation
 #. odoo-python
 #: code:addons/sale_order_type_automation/models/sale_order_type.py:0
-msgid "The following fields are required when invoice automation is active: %s"
+msgid ""
+"The following fields are required when invoice automation is active: %s"
 msgstr ""
+"Los siguientes campos son obligatorios cuando la automatización de facturas "
+"está activa: %s"
 
 #. module: sale_order_type_automation
 #. odoo-python
@@ -338,7 +341,7 @@ msgstr "Validar factura"
 #. module: sale_order_type_automation
 #: model:ir.model.fields,field_description:sale_order_type_automation.field_sale_order_type__background_post
 msgid "Validate Invoice in Background"
-msgstr "Validar facturas en segundo plando"
+msgstr "Validar facturas en segundo plano"
 
 #. module: sale_order_type_automation
 #: model:ir.model.fields.selection,name:sale_order_type_automation.selection__sale_order_type__picking_atomation__validate_no_force

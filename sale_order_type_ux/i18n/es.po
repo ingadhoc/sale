@@ -90,7 +90,7 @@ msgstr "Dominio de diario"
 #. module: sale_order_type_ux
 #: model:ir.model,name:sale_order_type_ux.model_account_move
 msgid "Journal Entry"
-msgstr ""
+msgstr "Asiento contable"
 
 #. module: sale_order_type_ux
 #: model_terms:ir.ui.view,arch_db:sale_order_type_ux.sale_order_type_form_view
