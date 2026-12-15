@@ -73,3 +73,8 @@ class TestSaleOrderTypeReportPartner(TransactionCase):
         self.assertIn(self.company_logo_b64, html)
         self.assertNotIn("Second Brand", html)
         self.assertNotIn(self.brand_logo_b64, html)
+
+    def test_form_view_shows_the_report_partner(self):
+        """The field stays in the form even when another module redraws the block of sequence_id."""
+        arch = self.env["sale.order.type"].get_views([(False, "form")])["views"]["form"]["arch"]
+        self.assertIn('name="report_partner_id"', arch)
