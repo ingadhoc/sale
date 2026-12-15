@@ -9,12 +9,14 @@
                 position="attributes"
             >
                 <attribute name="readonly">True</attribute>
+                <attribute name="force_save">True</attribute>
             </xpath>
             <xpath
                 expr="//field[@name='order_line']//form//field[@name='discount1']"
                 position="attributes"
             >
                 <attribute name="readonly">True</attribute>
+                <attribute name="force_save">True</attribute>
             </xpath>
         </field>
     </record>
