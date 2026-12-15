@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo import Command
-from odoo.tests import common
+from odoo.tests import Form, common
 
 
 class TestSaleTripleDiscountLock(common.TransactionCase):
@@ -215,3 +215,34 @@ class TestSaleTripleDiscountLock(common.TransactionCase):
                     "True",
                     f"discount1 is editable in the order line {container}",
                 )
+
+    def test_10_pricelist_change_in_the_form_sets_discount1(self):
+        """Changing the pricelist of a saved order in the form sets discount1 and keeps
+        discount2, also after saving."""
+        self.env.user.group_ids += self.env.ref("product.group_product_pricelist")
+        pricelist_10 = self.env["product.pricelist"].create(
+            {
+                "name": "Test Pricelist 10%",
+                "item_ids": [Command.create({"compute_price": "discount", "price_discount": 10})],
+            }
+        )
+        pricelist_0 = self.env["product.pricelist"].create({"name": "Test Pricelist without discount"})
+        self.order.pricelist_id = pricelist_0
+        self.order._recompute_prices()
+        self.so_line1.discount2 = 12.0
+
+        with Form(self.order) as order_form:
+            order_form.pricelist_id = pricelist_10
+            with order_form.order_line.edit(0) as line_form:
+                self.assertAlmostEqual(line_form.discount1, 10.0)
+                self.assertAlmostEqual(line_form.discount2, 12.0)
+                self.assertAlmostEqual(line_form.discount, 20.8)
+        self.assertAlmostEqual(self.so_line1.discount1, 10.0)
+        self.assertAlmostEqual(self.so_line1.discount2, 12.0)
+        self.assertAlmostEqual(self.so_line1.discount, 20.8)
+
+        with Form(self.order) as order_form:
+            order_form.pricelist_id = pricelist_0
+        self.assertAlmostEqual(self.so_line1.discount1, 0.0)
+        self.assertAlmostEqual(self.so_line1.discount2, 12.0)
+        self.assertAlmostEqual(self.so_line1.discount, 12.0)
