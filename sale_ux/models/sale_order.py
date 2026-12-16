@@ -341,5 +341,12 @@ class SaleOrder(models.Model):
 
     def _get_order_lines_to_report(self):
         """Unsold lines are internal information: they show up neither on the printed
-        quotation nor on the portal. This hook feeds both."""
-        return super()._get_order_lines_to_report().filtered("is_sold")
+        quotation nor on the portal. This hook feeds both.
+
+        The lines also carry here the setting that prints only the description: both
+        documents read them from this method, so a module that wraps a block of the
+        online quotation cannot leave them out of its scope.
+        """
+        lines = super()._get_order_lines_to_report().filtered("is_sold")
+        only_description = self.env["ir.config_parameter"].sudo().get_bool("sale_ux.print_only_description")
+        return lines.with_context(print_only_description=only_description)
