@@ -364,6 +364,25 @@ class SaleOrderLine(models.Model):
                 line._get_price_unit_from_report_price(report_price), precision_digits=price_digits
             )
 
+    def _print_only_description(self):
+        """Whether the document being printed shows only the description of this line.
+
+        The flag travels in the context, put there by `_get_order_lines_to_report`.
+        """
+        return self.env.context.get("print_only_description", False)
+
+    # The depends of the core compute are repeated here: Odoo reads them from the
+    # method of the final class, so the override has to carry them again
+    @api.depends_context("print_only_description")
+    @api.depends("product_id", "name", "order_id.partner_id")
+    def _compute_label(self):
+        super()._compute_label()
+        if not self.env.context.get("print_only_description"):
+            return
+        for line in self:
+            if line.product_id and line.name:
+                line.label = line.name
+
     def _get_report_product_uom_values(self):
         """Quantity and unit price in the product UoM for customer documents.
 
