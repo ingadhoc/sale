@@ -78,6 +78,12 @@ class TestGatheringNothingToWithdraw(TransactionCase):
         )
         return wizard.create_invoices()
 
+    def _withdraw_on_the_gathering_line(self, order, qty):
+        """El cliente retira el mismo producto que acopio: la cantidad va sobre
+        la propia linea de acopio, que quedo en 0 al confirmar."""
+        gathering_line = order.order_line.filtered(lambda line: line.initial_qty_gathered > 0)
+        gathering_line.write({"product_uom_qty": qty})
+
     def test_withdrawal_deducts_only_what_is_withdrawn(self):
         order, downpayment = self._gathered_order()
         order.write(
@@ -96,6 +102,29 @@ class TestGatheringNothingToWithdraw(TransactionCase):
         order.write(
             {"order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 2.0, "price_unit": 1000.0})]}
         )
+        order._create_invoices()
+        order.invalidate_recordset()
+
+        with self.assertRaises(UserError):
+            self._withdraw(order)
+        order.invalidate_recordset()
+        self.assertFalse(
+            (order.invoice_ids - downpayment).filtered(lambda m: m.move_type == "out_refund"),
+            "Sin nada que retirar no puede salir una nota de credito por el acopio.",
+        )
+
+    def test_withdrawal_on_the_gathering_line_deducts_only_what_is_withdrawn(self):
+        order, downpayment = self._gathered_order()
+        self._withdraw_on_the_gathering_line(order, 2.0)
+        self._withdraw(order)
+        order.invalidate_recordset()
+
+        refund = (order.invoice_ids - downpayment).filtered(lambda m: m.move_type == "out_refund")
+        self.assertEqual(refund.amount_total, 2420.0, "La nota de credito tiene que descontar solo lo retirado.")
+
+    def test_withdrawal_on_the_gathering_line_without_lines_left_does_not_invoice_the_gathering(self):
+        order, downpayment = self._gathered_order()
+        self._withdraw_on_the_gathering_line(order, 2.0)
         order._create_invoices()
         order.invalidate_recordset()
 
