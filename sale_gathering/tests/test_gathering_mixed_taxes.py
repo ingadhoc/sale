@@ -84,8 +84,12 @@ class TestGatheringMixedTaxes(TransactionCase):
         order.invalidate_recordset()
         return order, downpayment_invoice
 
-    def _withdraw(self, order, product, qty, price):
+    def _withdraw(self, order, product, qty, price, taxes=None):
+        anteriores = order.order_line
         order.write({"order_line": [(0, 0, {"product_id": product.id, "product_uom_qty": qty, "price_unit": price})]})
+        if taxes is not None:
+            # antes de facturar: la linea de la factura nace con los impuestos que tenga la de la venta
+            (order.order_line - anteriores).tax_id = taxes
         wizard = (
             self.env["sale.advance.payment.inv"]
             .with_context(active_ids=order.ids, active_model="sale.order")
@@ -122,7 +126,8 @@ class TestGatheringMixedTaxes(TransactionCase):
         grupos = self.env["account.tax.group"]
         if "l10n_ar_vat_afip_code" not in grupos._fields:
             self.skipTest("Sin la localizacion argentina no hay como distinguir una percepcion del IVA.")
-        self.tax_21.tax_group_id = grupos.create({"name": "IVA del test", "l10n_ar_vat_afip_code": "5"})
+        if not self.tax_21.tax_group_id.l10n_ar_vat_afip_code:
+            self.tax_21.tax_group_id = grupos.create({"name": "IVA del test", "l10n_ar_vat_afip_code": "5"})
         percepcion = self._create_tax("IIBB %s" % amount, amount)
         percepcion.tax_group_id = grupos.create({"name": "Percepcion del test"})
         return percepcion
@@ -247,25 +252,44 @@ class TestGatheringMixedTaxes(TransactionCase):
             ).create_invoices()
         self.assertIn("IVA 10,5", str(error.exception))
 
-    def test_a_perception_only_on_the_down_payment_does_not_block_the_canje(self):
-        # Lo que pasa en produccion: la percepcion viene de la factura de anticipo y las lineas
-        # de producto no la tienen. El IVA es el mismo, asi que el retiro tiene que salir.
-        iibb = self._con_percepcion()
+    def _canje_con_percepciones(self, en_el_anticipo, en_el_retiro):
+        """Un retiro del mismo IVA, con la percepcion donde la ponga cada caso."""
+        iibb_anticipo = self._con_percepcion(3.0)
+        iibb_retiro = self._con_percepcion(1.5) if en_el_retiro else self.env["account.tax"]
         order, downpayment_invoice = self._gathered_order([(self.product_21, 10.0, 1000.0)])
-        self._anticipo(order).tax_id = self.tax_21 | iibb
+        if en_el_anticipo:
+            self._anticipo(order).tax_id = self.tax_21 | iibb_anticipo
 
-        self._withdraw(order, self.product_21, 2.0, 1000.0)
+        self._withdraw(order, self.product_21, 2.0, 1000.0, taxes=self.tax_21 | iibb_retiro if en_el_retiro else None)
         order.invalidate_recordset()
+        return order.invoice_ids - downpayment_invoice, iibb_anticipo | iibb_retiro
 
-        canje = order.invoice_ids - downpayment_invoice
+    def _assert_canje_sin_percepcion(self, canje, percepciones):
         self.assertTrue(canje, "Mismo IVA con otra percepcion tiene que poder retirarse.")
-        # el neto, que es lo que empareja el canje. El total con impuestos de este caso esta en
-        # revision y lo define Nicolas Col: hoy la percepcion del anticipo no cierra contra el retiro
         self.assertAlmostEqual(
             sum(self._descuentos(canje).mapped("price_subtotal")),
             -sum(self._retirado(canje).mapped("price_subtotal")),
             msg="El descuento tiene que cubrir todo lo retirado.",
         )
+        en_el_canje = canje.invoice_line_ids.tax_ids & percepciones
+        self.assertFalse(en_el_canje, "El canje no lleva percepciones: se cobran en el anticipo.")
+        self.assertAlmostEqual(canje.amount_total, 0.0, msg="Sin percepciones el canje cierra en cero.")
+
+    def test_a_perception_only_on_the_down_payment_does_not_block_the_canje(self):
+        # Lo que pasa en produccion (electricidadcanning): la percepcion viene de la factura de
+        # anticipo y las lineas de producto no la tienen. El IVA es el mismo, el retiro sale.
+        canje, percepciones = self._canje_con_percepciones(en_el_anticipo=True, en_el_retiro=False)
+        self._assert_canje_sin_percepcion(canje, percepciones)
+
+    def test_a_perception_only_on_the_withdrawal_does_not_reach_the_canje(self):
+        # Al reves: el anticipo se facturo sin percepcion y el producto retirado si la tiene.
+        canje, percepciones = self._canje_con_percepciones(en_el_anticipo=False, en_el_retiro=True)
+        self._assert_canje_sin_percepcion(canje, percepciones)
+
+    def test_two_different_perceptions_do_not_reach_the_canje(self):
+        # Las dos puntas con percepcion, y distinta: es lo que descolgaba el canje.
+        canje, percepciones = self._canje_con_percepciones(en_el_anticipo=True, en_el_retiro=True)
+        self._assert_canje_sin_percepcion(canje, percepciones)
 
     def test_two_down_payments_of_the_same_rate_do_not_both_deduct(self):
         # Emparejados por alicuota, dos anticipos del mismo IVA (uno con percepcion y otro sin)

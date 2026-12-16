@@ -333,10 +333,25 @@ class SaleOrder(models.Model):
             return invoices
         return super()._create_invoices(grouped=grouped, final=final, date=date)
 
+    def _drop_gathering_perceptions(self, invoices):
+        """Leave the canje with the rate alone, which is what has to net to zero.
+
+        The perception is charged on the down payment invoice, where the money comes in. The canje
+        only swaps that down payment for goods, so a perception on either side leaves a remainder:
+        the one the down payment carries and the withdrawal does not comes back to the customer,
+        and the other way around it is charged twice. It stays on the order and on the down payment
+        invoice; only the canje drops it.
+        """
+        for line in invoices.invoice_line_ids.filtered(lambda line: line.display_type == "product"):
+            rate = self._gathering_rate_taxes(line.tax_ids)
+            if rate != line.tax_ids:
+                line.tax_ids = [Command.set(rate.ids)]
+
     def _create_account_invoices(self, invoice_vals_list, final):
         """Actualizacion de importes de acopio cuando facturas involucra acopios"""
         invoices = super()._create_account_invoices(invoice_vals_list, final)
         if self._context.get("invoice_gathering"):
+            self._drop_gathering_perceptions(invoices)
             for invoice in invoices:
                 downpayment_lines = invoice.invoice_line_ids.filtered("is_downpayment")
                 if not downpayment_lines:
