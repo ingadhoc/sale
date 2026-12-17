@@ -93,8 +93,10 @@ class SalePaymentOption(models.Model):
 
     @api.constrains("percentage", "option_number", "card_installment_id")
     def _check_option_percentage(self):
-        containers = self.sale_order_id.payment_option_ids | self.payment_option_template_id.payment_option_ids
-        containers._check_payment_options_percentages()
+        # One container at a time: rows of several quotations created in one go (an import, an
+        # integration) would otherwise be grouped together, and their option 1 would add up to 200%
+        for container in [*self.sale_order_id, *self.payment_option_template_id]:
+            container.payment_option_ids._check_payment_options_percentages()
 
     def _check_payment_options_percentages(self):
         """Each option has to add up to 100% of the order, on quotations and on templates alike."""

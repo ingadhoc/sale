@@ -111,6 +111,25 @@ class TestSalePaymentOptions(TransactionCase):
             ]
         self.assertIn("Option 1", error.exception.args[0], "the message says which option is wrong")
 
+    def test_containers_created_in_one_go_are_validated_apart(self):
+        """Each quotation has its own option 1: two of them must not be added up as one 200%."""
+        order_values = {
+            "partner_id": self.partner.id,
+            "company_id": self.company.id,
+            "order_line": [Command.create({"product_id": self.product.id, "product_uom_qty": 1})],
+            "payment_option_ids": [Command.create(self._option_values(self.plan_cash))],
+        }
+        orders = self.env["sale.order"].create([order_values, order_values])
+        self.assertEqual(orders.payment_option_ids.mapped("percentage"), [1.0, 1.0])
+
+        templates = self.env["sale.payment.option.template"].create(
+            [
+                {"name": "First", "payment_option_ids": [Command.create(self._option_values(self.plan_cash))]},
+                {"name": "Second", "payment_option_ids": [Command.create(self._option_values(self.plan_six))]},
+            ]
+        )
+        self.assertEqual(templates.payment_option_ids.mapped("option_number"), [1, 1])
+
     def test_deleting_part_of_an_option_leaves_it_under_100(self):
         self.order.payment_option_ids = [
             Command.create(self._option_values(self.plan_cash, option_number=1, percentage=0.5)),
