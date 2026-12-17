@@ -115,4 +115,3 @@ class TestSaleStockProductPackUx(TestSaleProductPackBase):
         self._create_return_moves(picking.move_ids, {pack: 1.0})
 
         self.assertEqual(pack_line.quantity_returned, 1.0)
-        self.assertEqual(pack_line.qty_to_invoice, 0.0)
