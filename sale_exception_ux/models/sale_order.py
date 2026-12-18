@@ -23,6 +23,16 @@ class SaleOrder(models.Model):
         """
         return {self._name: self.ids}
 
+    def _exception_not_ignored(self):
+        """Keep the ignored orders in the detection, for the blocking rules.
+
+        sale_exception leaves them out of the detection of the confirmation,
+        so a rule that turned blocking after the order was ignored never stops
+        it. They are back in, and the detection evaluates only the blocking
+        rules on them, which is what may never be skipped.
+        """
+        return self
+
     def _recheck_exceptions(self):
         """Evaluate every rule right now and store what fails on the orders.
 
