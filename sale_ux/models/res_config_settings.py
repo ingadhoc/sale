@@ -80,7 +80,8 @@ class ResConfigSettings(models.TransientModel):
         config_parameter="sale_ux.print_only_description",
         help="On the quotation, the order and the invoice (printed and online), lines with a product "
         "print only the description written on the line. Lines without a description keep printing "
-        "the product name. What the line stores does not change.",
+        "the product name, and rental lines are left out. The description can be the one written by "
+        "the salesperson or the one the product carries. What the line stores does not change.",
     )
 
     def get_values(self):

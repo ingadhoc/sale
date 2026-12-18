@@ -17,5 +17,9 @@ class AccountMoveLine(models.Model):
         if not self.env.context.get("print_only_description"):
             return
         for line in self:
-            if line.product_id and line.name:
+            if line.product_id and line.name and not line._is_rental_line():
                 line.label = line.name
+
+    def _is_rental_line(self):
+        """An invoiced rental line stays out of the setting, like its sale line."""
+        return any(sale_line._is_rental_line() for sale_line in self.sale_line_ids)

@@ -206,6 +206,64 @@ class TestPrintOnlyDescription(SaleUxCommon):
 
         self.assertEqual(line.label, "%s\n%s" % (self.product_display_name, self.DESCRIPTION))
 
+    def test_a_rental_line_keeps_the_product_and_an_ordinary_one_does_not(self):
+        """An order can mix both, so the setting is decided line by line."""
+        if "is_rental" not in self.env["sale.order.line"]._fields:
+            self.skipTest("sale_renting is not installed: the rental line cannot be built here")
+        self.IrConfig.set_bool(self.SETTING, True)
+        rental_product = self.env["product.product"].create(
+            {
+                "name": "Rented Product Name",
+                "default_code": "RENT-001",
+                "type": "consu",
+                "rent_periodicity": "weeks",
+                "invoice_policy": "order",
+                "list_price": 50.0,
+                "taxes_id": [Command.clear()],
+            }
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner_a.id,
+                "rental_start_date": "2026-12-01 09:00:00",
+                "rental_return_date": "2026-12-08 18:00:00",
+                "order_line": [
+                    Command.create({"product_id": rental_product.id, "tax_ids": [Command.clear()]}),
+                    Command.create({"product_id": self.product.id, "tax_ids": [Command.clear()]}),
+                ],
+            }
+        )
+        rental_line, ordinary_line = order.order_line
+        rental_line.name = "1 Week"
+        ordinary_line.name = self.DESCRIPTION
+
+        self.assertTrue(rental_line.is_rental, "the line of the rental product is not rental")
+        self.assertFalse(ordinary_line.is_rental)
+        lines = order._get_order_lines_to_report()
+        self.assertEqual(lines[0].label, "%s\n1 Week" % rental_product.display_name)
+        self.assertEqual(lines[1].label, self.DESCRIPTION)
+
+    def test_the_invoice_of_a_rental_line_keeps_the_product(self):
+        if "is_rental" not in self.env["sale.order.line"]._fields:
+            self.skipTest("sale_renting is not installed: the rental line cannot be built here")
+        self.IrConfig.set_bool(self.SETTING, True)
+        self.product.write({"rent_periodicity": "weeks"})
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner_a.id,
+                "rental_start_date": "2026-12-01 09:00:00",
+                "rental_return_date": "2026-12-08 18:00:00",
+                "order_line": [Command.create({"product_id": self.product.id, "tax_ids": [Command.clear()]})],
+            }
+        )
+        order.order_line.name = "1 Week"
+
+        invoice = self._invoice_from(order)
+        invoice_line = invoice._get_move_lines_to_report().filtered(lambda line: line.display_type == "product")
+
+        self.assertTrue(invoice_line._is_rental_line())
+        self.assertEqual(invoice_line.label, "%s\n1 Week" % self.product_display_name)
+
     def test_the_setting_is_for_the_whole_database(self):
         """It is an ir.config_parameter, so it is not set per company."""
         self.IrConfig.set_bool(self.SETTING, True)
