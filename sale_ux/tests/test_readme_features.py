@@ -3,6 +3,7 @@ import io
 import os
 import re
 
+from lxml import etree
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import new_test_user, tagged
@@ -312,3 +313,14 @@ class TestReadmeFeatures(SaleUxCommon):
 
         self.assertTrue(button)
         self.assertIn('invisible="not product_id"', button.group(0))
+
+    def test_mandatory_product_is_on_and_the_variant_column_is_shown(self):
+        self.assertTrue(self.IrConfig.get_bool("sale.mandatory_product"))
+
+        arch = etree.fromstring(self._arch("sale.order", "form"))
+        variant = arch.xpath("//field[@name='order_line']/list//field[@name='product_id']")[0]
+
+        self.assertEqual(variant.get("optional"), "show")
+        # the setting is what makes the column required, and it reaches the line as a computed field
+        self.assertIn("mandatory_product", variant.get("required"))
+        self.assertTrue(self.env["sale.order.line"].new({}).mandatory_product)
