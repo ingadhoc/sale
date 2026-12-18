@@ -52,7 +52,7 @@
                     <field name="group_delivery_date"/>
                 </setting>
                 <setting id="print_only_description"
-                         help="On the quotation, the order and the invoice (printed and online), lines with a product print only the description written on the line.">
+                         help="On the quotation, the order and the invoice (printed and online), lines with a product print only the description written on the line. Rental lines are left out.">
                     <field name="print_only_description"/>
                 </setting>
                 <setting id="report_in_product_uom"
