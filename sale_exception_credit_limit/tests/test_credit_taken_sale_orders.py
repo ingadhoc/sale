@@ -80,11 +80,13 @@ class TestCreditTakenSaleOrders(AccountTestInvoicingCommon):
             move.picked = True
         picking._action_done()
 
-    def _make_return(self, picking):
+    def _make_return(self, picking, qty=None):
         """20 dropped the stock.return.picking wizard: the return is a copy of the picking."""
         returned = picking._create_return()
         # the copy is born with no demand, the way the Return button leaves it on screen
         returned.action_return_all()
+        if qty is not None:
+            returned.move_ids.product_uom_qty = qty
         returned.move_ids.to_refund = True
         self._validate(returned)
         return returned
@@ -120,8 +122,31 @@ class TestCreditTakenSaleOrders(AccountTestInvoicingCommon):
         self.assertEqual(self._credit_taken(), self.partner.credit)
         self.assertEqual(self._credit_taken(), 200.0)
 
-    def test_negative_line_return_does_not_duplicate_pending(self):
-        """Una línea negativa devuelta no deja más pendiente del que tenía."""
+    def test_return_and_cancel_remaining_leaves_what_the_customer_kept(self):
+        """Devolver y cerrar la venta deja de crédito lo que el cliente se quedó."""
+        if not self.env["sale.order.line"]._fields.get("quantity_returned"):
+            self.skipTest("sale_stock_ux is not installed")
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        warehouse.delivery_steps = "ship_only"
+        order = self._create_order(10.0, warehouse=warehouse)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        self.assertEqual(self._credit_taken(), 1000.0)
+
+        self._make_return(delivery, qty=6.0)
+        line = order.order_line
+        self.assertEqual(line.quantity_returned, 6.0)
+        # Lo devuelto queda pendiente de reponer: se va a entregar y facturar.
+        self.assertEqual(self._credit_taken(), 1000.0)
+
+        line.button_cancel_remaining()
+
+        # Quedan 4u sin facturar. Mientras lo devuelto también se restaba acá, daba 0.
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(self._credit_taken(), 400.0)
+
+    def test_negative_line_return_does_not_change_pending(self):
+        """Devolver sobre una línea negativa no mueve lo que esa línea tiene pendiente."""
         if not self.env["sale.order.line"]._fields.get("quantity_returned"):
             self.skipTest("sale_stock_ux is not installed")
         warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
@@ -144,8 +169,8 @@ class TestCreditTakenSaleOrders(AccountTestInvoicingCommon):
         )._action_done()
 
         self.assertEqual(line.quantity_returned, 4.0)
-        # Pendiente real: -4. Antes del fix la devolución lo llevaba a -8 y descontaba 800.
-        self.assertEqual(self._credit_taken(), 0.0)
+        # Lo devuelto es informativo: lo pendiente sigue siendo la línea entera (-4).
+        self.assertEqual(self._credit_taken(), -400.0)
 
     def test_draft_credit_note_subtracts_from_credit_taken(self):
         """A draft credit note is credit about to be given back, not more debt"""
