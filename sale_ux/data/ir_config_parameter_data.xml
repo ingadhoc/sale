@@ -3,4 +3,5 @@
 
     <function model="ir.config_parameter" name="set_bool" eval="('sale.propagate_internal_notes', True)"/>
     <function model="ir.config_parameter" name="set_bool" eval="('sale.propagate_note', True)"/>
+    <function model="ir.config_parameter" name="set_bool" eval="('sale.mandatory_product', True)"/>
 </odoo>
