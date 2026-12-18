@@ -218,10 +218,7 @@ class SaleOrder(models.Model):
 
     def _create_invoices(self, final=False, grouped=False):
         if self.env.context.get("invoice_gathering"):
-            split_invoice_and_credit_note = (
-                self.env["ir.config_parameter"].sudo().get_bool("sale_gathering.split_invoice_and_credit_note")
-            )
-            if split_invoice_and_credit_note:
+            if self._gathering_splits_invoice_and_credit_note():
                 downpayment_invoice = super()._create_invoices(final=True, grouped=grouped)
 
                 downpayment_invoice.invoice_line_ids.filtered(lambda x: not x.is_downpayment).unlink()
@@ -268,22 +265,110 @@ class SaleOrder(models.Model):
                 if not regular_lines:
                     continue
 
-                tax_groups = {}
-                for line in regular_lines:
-                    if line.sale_line_ids:
-                        tax_key = frozenset(line.sale_line_ids.tax_ids.ids)
-                        tax_groups.setdefault(tax_key, 0.0)
-                        tax_groups[tax_key] += line.price_subtotal
-
-                for downpayment_line in downpayment_lines:
-                    if downpayment_line.sale_line_ids:
-                        downpayment_tax_key = frozenset(downpayment_line.sale_line_ids.tax_ids.ids)
-                        amount_for_this_tax_group = tax_groups.get(downpayment_tax_key, 0.0)
-                        sign = -1.0 if amount_for_this_tax_group < 0.0 else 1.0
-                        downpayment_line.write(
-                            {
-                                "price_unit": amount_for_this_tax_group * sign,
-                                "quantity": -1.0 * sign,
-                            }
-                        )
+                self._set_gathering_downpayment_amounts(downpayment_lines, regular_lines)
         return invoices
+
+    def _get_gathering_downpayment_balance(self, downpayment_line):
+        """Pending amount, taxes included, of a down payment line.
+
+        What was invoiced on the down payment minus the exchanges already posted against it.
+        Draft moves do not count: only a posted exchange consumed the down payment.
+        """
+        sale_lines = downpayment_line.sale_line_ids
+        if not sale_lines:
+            return 0.0
+        posted_lines = (
+            self.env["account.move.line"]
+            .sudo()
+            .search(
+                [
+                    ("sale_line_ids", "in", sale_lines.ids),
+                    ("parent_state", "=", "posted"),
+                    ("id", "!=", downpayment_line.id),
+                ]
+            )
+        )
+        balance = 0.0
+        for line in posted_lines:
+            # a credit note holds the exchange with the sign already flipped by the move type
+            sign = -1.0 if line.move_id.move_type == "out_refund" else 1.0
+            balance += sign * line.price_total
+        return balance
+
+    def _set_gathering_downpayment_amounts(self, downpayment_lines, regular_lines):
+        """Deduct the down payment by total, at each line's own tax rate and up to its balance.
+
+        The exchange used to deduct the subtotal withdrawn under a tax set from the down payment
+        line carrying that same tax set, with no cap: withdrawing more of a rate than what was
+        collected with it deducted VAT that was never charged, and withdrawing a rate the down
+        payment does not have produced an exchange of 0 and billed the customer twice (task 81945).
+
+        Now every down payment line is deducted by its total with taxes included, so it gives back
+        VAT at the rate it was collected at, and never for more than its pending balance. What a
+        withdrawal exceeds its own rate is covered with the balance of the other rates.
+        """
+        withdrawn = {}
+        for line in regular_lines.filtered("sale_line_ids"):
+            tax_key = frozenset(line.sale_line_ids.tax_ids.ids)
+            withdrawn.setdefault(tax_key, 0.0)
+            withdrawn[tax_key] += line.price_total
+
+        # returns are deducted as before: the cap belongs to a withdrawal (task 81369 covers them)
+        if any(amount < 0.0 for amount in withdrawn.values()):
+            for downpayment_line in downpayment_lines.filtered("sale_line_ids"):
+                tax_key = frozenset(downpayment_line.sale_line_ids.tax_ids.ids)
+                amount = withdrawn.get(tax_key, 0.0)
+                sign = -1.0 if amount < 0.0 else 1.0
+                downpayment_line.write({"price_unit": amount * sign, "quantity": -1.0 * sign})
+            return
+
+        balances = {
+            line: max(0.0, self._get_gathering_downpayment_balance(line))
+            for line in downpayment_lines.filtered("sale_line_ids")
+        }
+        deducted = dict.fromkeys(balances, 0.0)
+
+        # each rate consumes the down payment collected with that same rate first
+        for downpayment_line, balance in balances.items():
+            tax_key = frozenset(downpayment_line.sale_line_ids.tax_ids.ids)
+            amount = min(balance, withdrawn.get(tax_key, 0.0))
+            if amount <= 0.0:
+                continue
+            deducted[downpayment_line] += amount
+            balances[downpayment_line] -= amount
+            withdrawn[tax_key] -= amount
+
+        # what is left over is covered with the balance of the other rates, largest first
+        pending = sum(amount for amount in withdrawn.values() if amount > 0.0)
+        if pending > 0.0 and not self._gathering_splits_invoice_and_credit_note():
+            raise ValidationError(
+                _(
+                    "The withdrawal of %(order)s takes more than what was collected with its own VAT"
+                    " rate, so part of the down payment has to be given back at another rate. In a"
+                    " single invoice that leaves a negative VAT, which ARCA rejects: enable the"
+                    " setting that splits the exchange into an invoice and a credit note, or"
+                    " withdraw only up to the balance of this rate.",
+                    order=downpayment_lines.sale_line_ids.order_id.display_name,
+                )
+            )
+        for downpayment_line in sorted(balances, key=lambda line: balances[line], reverse=True):
+            if pending <= 0.0:
+                break
+            amount = min(balances[downpayment_line], pending)
+            if amount <= 0.0:
+                continue
+            deducted[downpayment_line] += amount
+            balances[downpayment_line] -= amount
+            pending -= amount
+
+        for downpayment_line, amount in deducted.items():
+            downpayment_line.write(
+                {
+                    "price_unit": downpayment_line.currency_id.round(amount),
+                    "quantity": -1.0,
+                    "gathering_tax_included": bool(amount),
+                }
+            )
+
+    def _gathering_splits_invoice_and_credit_note(self):
+        return self.env["ir.config_parameter"].sudo().get_bool("sale_gathering.split_invoice_and_credit_note")

@@ -1,8 +1,15 @@
-from odoo import models
+from odoo import fields, models
 
 
 class AccountMove(models.Model):
     _inherit = "account.move"
+
+    def _prepare_product_base_line_for_taxes_computation(self, product_line):
+        # the gathering exchange deducts the down payment by total, with the tax included in it
+        results = super()._prepare_product_base_line_for_taxes_computation(product_line)
+        if product_line.gathering_tax_included:
+            results["special_mode"] = "total_included"
+        return results
 
     def action_post(self):
         down_payment_lines = self.line_ids.filtered(
@@ -59,3 +66,13 @@ class AccountMove(models.Model):
                     list(lines.grouped(lambda line: (line.account_id, line.currency_id, line.tax_line_id)).values())
                 )
         return result
+
+
+class AccountMoveLine(models.Model):
+    _inherit = "account.move.line"
+
+    gathering_tax_included = fields.Boolean(
+        copy=False,
+        help="Gathering exchange line whose amount already includes taxes, so the tax is computed"
+        " as included and the down payment is given back at the rate it was collected at.",
+    )
