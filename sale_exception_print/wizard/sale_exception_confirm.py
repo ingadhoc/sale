@@ -10,7 +10,10 @@ class SaleExceptionConfirm(models.TransientModel):
 
     def action_confirm(self):
         if self.ignore and self.env.context.get("print_exceptions", False):
-            self.related_model_id.ignore_exception_print = True
-            # con esto limpiamos el ignore para que no super no ignore todo
+            # Ignoring from the print popup ignores every exception of the
+            # order: nothing blocks it afterwards, neither printing nor
+            # confirming.
+            self.related_model_id.action_ignore_exceptions()
+            # Cleared so that super() does not confirm the order as well
             self.ignore = False
         return super().action_confirm()
