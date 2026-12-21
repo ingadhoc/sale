@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_exception_rule_form" model="ir.ui.view">
+        <field name="name">exception.rule.form.relative.date</field>
+        <field name="model">exception.rule</field>
+        <field name="inherit_id" ref="base_exception.view_exception_rule_form" />
+        <field name="arch" type="xml">
+            <field name="domain" position="after">
+                <label for="relative_date_field_id" string="Relative date" invisible="exception_type != 'by_domain'" />
+                <div class="d-flex flex-wrap align-items-center gap-2" invisible="exception_type != 'by_domain'">
+                    <field name="relative_date_field_id" placeholder="Date field..." options="{'no_create': True, 'no_open': True}" style="width: 18rem;" />
+                    <field name="relative_date_condition" invisible="not relative_date_field_id" required="relative_date_field_id" style="width: 10rem;" />
+                    <field name="relative_date_qty" invisible="not relative_date_field_id" style="width: 4rem;" />
+                    <field name="relative_date_unit" invisible="not relative_date_field_id" required="relative_date_field_id" style="width: 7rem;" />
+                </div>
+                <field name="relative_date_preview" invisible="not relative_date_field_id" />
+            </field>
+        </field>
+    </record>
+</odoo>
