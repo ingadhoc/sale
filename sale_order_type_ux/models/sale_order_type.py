@@ -25,7 +25,11 @@ class SaleOrderTypology(models.Model):
     )
 
     warehouse_id = fields.Many2one(
-        help="This field will not be considered for sales coming from eCommerce. You should configure it directly in Settings > Website."
+        check_company=False,
+        domain=lambda self: [("company_id", "in", self.env.user.company_ids.ids)],
+        help="It can be a warehouse of another company you have permission on, even if it is not "
+        "ticked in the company selector. "
+        "This field will not be considered for sales coming from eCommerce. You should configure it directly in Settings > Website.",
     )
 
     picking_type_id = fields.Many2one(
@@ -42,7 +46,7 @@ class SaleOrderTypology(models.Model):
     )
 
     company_id = fields.Many2one(
-        help="It goes first: it defines which warehouses, journals, pricelists and teams can be chosen. "
+        help="It goes first: it defines which journals, pricelists and teams can be chosen. "
         "This field will not be considered for sales coming from eCommerce. You should configure it directly in Settings > Website."
     )
 
