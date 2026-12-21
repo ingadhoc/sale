@@ -38,6 +38,7 @@ Sale Order Type Ux
  - Make invisible sale order type for portal users.
 
 * If installed after some sales have been confirmed, it sets the "Default" sales order type on them.
+* The warehouse of the type offers the ones of every company the user has permission on, even if the company is not ticked in the company selector.
 
 Installation
 ============

@@ -9,6 +9,12 @@ from odoo.exceptions import UserError
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
+    warehouse_id = fields.Many2one(
+        domain=lambda self: [("company_id", "in", self.env.user.company_ids.ids)],
+        help="It can be a warehouse of another company you have permission on, even if it is not "
+        "ticked in the company selector.",
+    )
+
     delivery_status = fields.Selection(
         selection_add=[
             ("no", "Nothing to Deliver"),

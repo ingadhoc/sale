@@ -29,6 +29,7 @@ Several Improvements to sales:
 #. Add parameter in settings to propagate the UoM from the sale order to the picking.
 #. Add the information of the stock available by location in the forecast widget at the sale order line.
 #. Add a "Sale Order" smart button on stock moves linked to a sale order.
+#. The warehouse of the order offers the ones of every company the user has permission on, even if the company is not ticked in the company selector.
 
 IMPORTANT:
 ----------
