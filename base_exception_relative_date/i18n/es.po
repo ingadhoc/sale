@@ -1,0 +1,140 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* base_exception_relative_date
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-21 17:33+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: base_exception_relative_date
+#. odoo-python
+#: code:addons/base_exception_relative_date/models/exception_rule.py:0
+msgid "%(field)s from %(start)s on"
+msgstr "%(field)s desde el %(start)s"
+
+#. module: base_exception_relative_date
+#. odoo-python
+#: code:addons/base_exception_relative_date/models/exception_rule.py:0
+msgid "%(field)s from %(start)s to %(end)s"
+msgstr "%(field)s del %(start)s al %(end)s"
+
+#. module: base_exception_relative_date
+#. odoo-python
+#: code:addons/base_exception_relative_date/models/exception_rule.py:0
+msgid "%(field)s up to %(end)s"
+msgstr "%(field)s hasta el %(end)s"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__relative_date_qty
+msgid "Amount"
+msgstr "Cantidad"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__relative_date_condition
+msgid "Condition"
+msgstr "Condición"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__relative_date_field_id
+msgid "Date field"
+msgstr "Campo de fecha"
+
+#. module: base_exception_relative_date
+#: model_terms:ir.ui.view,arch_db:base_exception_relative_date.view_exception_rule_form
+msgid "Date field..."
+msgstr "Campo de fecha..."
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__display_name
+msgid "Display Name"
+msgstr "Nombre para mostrar"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__domain
+msgid "Domain"
+msgstr "Dominio"
+
+#. module: base_exception_relative_date
+#: model:ir.model,name:base_exception_relative_date.model_exception_rule
+msgid "Exception Rule"
+msgstr "Regla de excepción"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__id
+msgid "ID"
+msgstr "ID"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,help:base_exception_relative_date.field_exception_rule__relative_date_field_id
+msgid "Leave empty to use only the domain."
+msgstr "Dejalo vacío para usar solo el dominio."
+
+#. module: base_exception_relative_date
+#: model_terms:ir.ui.view,arch_db:base_exception_relative_date.view_exception_rule_form
+msgid "Relative date"
+msgstr "Fecha relativa"
+
+#. module: base_exception_relative_date
+#. odoo-python
+#: code:addons/base_exception_relative_date/models/exception_rule.py:0
+msgid "The amount of the relative date can't be negative."
+msgstr "La cantidad de la fecha relativa no puede ser negativa."
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__relative_date_preview
+msgid "Today it means"
+msgstr "Hoy equivale a"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields,field_description:base_exception_relative_date.field_exception_rule__relative_date_unit
+msgid "Unit"
+msgstr "Unidad"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_unit__d
+msgid "days"
+msgstr "días"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_unit__m
+msgid "months"
+msgstr "meses"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_condition__older
+msgid "more than ... ago"
+msgstr "hace más de"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_condition__later
+msgid "more than ... from now"
+msgstr "dentro de más de"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_condition__recent
+msgid "since ... ago"
+msgstr "desde hace"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_condition__upcoming
+msgid "until ... from now"
+msgstr "hasta dentro de"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_unit__w
+msgid "weeks"
+msgstr "semanas"
+
+#. module: base_exception_relative_date
+#: model:ir.model.fields.selection,name:base_exception_relative_date.selection__exception_rule__relative_date_unit__y
+msgid "years"
+msgstr "años"
