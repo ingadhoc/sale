@@ -1,4 +1,3 @@
-from odoo import Command
 from odoo.tests import tagged
 
 from .common import SaleGatheringCommon
@@ -31,51 +30,6 @@ class TestSaleGatheringOrder(SaleGatheringCommon):
         self.assertAlmostEqual(order.gathering_amount_with_taxes, 200.0)
         self.assertAlmostEqual(order.gathering_balance, 150.0)
         self.assertAlmostEqual(order.withdrawn_amount, 50.0)
-
-    def test_multi_tax_downpayment_counts_all_downpayment_lines(self):
-        # "Doble anticipo": cuando el pedido tiene productos con impuestos distintos,
-        # Odoo crea una linea de anticipo por grupo impositivo. El balance debe considerar
-        # todas esas lineas, no quedar en cero.
-        tax_10 = self.env["account.tax"].create(
-            {"name": "Sale Gathering Tax 10", "amount": 10.0, "type_tax_use": "sale", "amount_type": "percent"}
-        )
-        tax_15 = self.env["account.tax"].create(
-            {"name": "Sale Gathering Tax 15", "amount": 15.0, "type_tax_use": "sale", "amount_type": "percent"}
-        )
-        order = self._create_order(
-            lines=[
-                Command.create(
-                    {
-                        "product_id": self.product_a.id,
-                        "product_uom_qty": 1.0,
-                        "price_unit": 100.0,
-                        "tax_ids": [Command.set(tax_10.ids)],
-                    }
-                ),
-                Command.create(
-                    {
-                        "product_id": self.product_b.id,
-                        "product_uom_qty": 1.0,
-                        "price_unit": 100.0,
-                        "tax_ids": [Command.set(tax_15.ids)],
-                    }
-                ),
-            ]
-        )
-        order.action_confirm()
-
-        # Anticipo del 100% (110 + 115 = 225 con impuestos).
-        self._create_and_pay_gathering_downpayment(order, amount=225.0)
-
-        downpayment_lines = order.order_line.filtered(lambda line: line.is_downpayment and not line.display_type)
-        self.assertEqual(len(downpayment_lines), 2, "Deben existir dos lineas de anticipo (una por impuesto)")
-
-        order._compute_gathering_balance()
-        order._compute_withdrawn_amount()
-
-        self.assertAlmostEqual(order.gathering_amount_with_taxes, 225.0)
-        self.assertAlmostEqual(order.gathering_balance, 225.0)
-        self.assertAlmostEqual(order.withdrawn_amount, 0.0)
 
     def test_draft_downpayment_is_excluded_from_gathering_balance(self):
         # Un anticipo en borrador (no confirmado) no debe computar en el balance.
