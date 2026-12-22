@@ -76,7 +76,7 @@
             <xpath expr="//field[@name='order_line']/list//field[@name='product_id']" position="attributes">
                 <attribute name="optional">show</attribute>
             </xpath>
-            <xpath expr="//field[@name='order_line']/list//field[@name='price_unit']" position="after">
+            <xpath expr="//field[@name='order_line']/list/column[@name='price_unit']" position="after">
                 <field name="price_unit_product_uom_editable" column_invisible="1"/>
                 <field name="price_unit_product_uom"
                        optional="hide"
@@ -84,14 +84,14 @@
             </xpath>
 
             <!-- Unsold quantity: only editable while the order is still a quotation -->
-            <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="before">
+            <xpath expr="//field[@name='order_line']/list/column[@name='sol_qty']" position="before">
                 <!-- autosave off: a toggle that saves on its own skips the onchange, and the
                      quantity would only move to the unsold column once the order is saved -->
                 <field name="is_sold" groups="sale_ux.group_lost_qty" widget="boolean_toggle"
                        options="{'autosave': False}"
                        readonly="parent.state not in ['draft', 'sent']"/>
             </xpath>
-            <xpath expr="//field[@name='order_line']/list//field[@name='product_uom_qty']" position="after">
+            <xpath expr="//field[@name='order_line']/list/column[@name='sol_qty']" position="after">
                 <field name="quoted_qty" groups="sale_ux.group_lost_qty" column_invisible="True"/>
                 <field name="lost_qty" groups="sale_ux.group_lost_qty"
                        readonly="parent.state not in ['draft', 'sent']"/>
