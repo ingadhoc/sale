@@ -5,3 +5,4 @@ from . import test_forecast_other_salesman
 from . import test_to_deliver_filter
 from . import test_cancel_remaining_lost_qty
 from . import test_cancel_remaining_price
+from . import test_cross_company_warehouse_access
