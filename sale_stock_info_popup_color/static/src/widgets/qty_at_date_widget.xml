@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <template id="template" xml:space="preserve">
     <t t-name="sale_stock_info_popup_color.QtyAtDate" t-inherit="sale_stock.QtyAtDate" t-inherit-mode="extension">
+        <!-- t-att-class, not t-attf-class: sale_stock_renting replaces the latter on this same link -->
         <xpath expr="//a" position="attributes">
-            <attribute name="t-attf-class">oi cursor-pointer {{ this.props.record.data.free_qty_today &lt; this.props.record.data.qty_to_deliver || this.calcData().forecasted_issue ? 'text-danger' : '' }}</attribute>
+            <attribute name="t-att-class">{ 'invisible': !this.props.record.data.display_qty_widget, 'text-danger': this.props.record.data.free_qty_today &lt; this.props.record.data.qty_to_deliver }</attribute>
         </xpath>
     </t>
 </template>
