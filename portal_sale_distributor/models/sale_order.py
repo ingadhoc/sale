@@ -20,6 +20,14 @@ class SaleOrder(models.Model):
         groups="sales_team.group_sale_salesman,portal_sale_distributor.group_portal_backend_distributor"
     )
 
+    def _compute_field_value(self, field):
+        # sale_planning computes this date reading planning.slot, which distributors cannot read
+        if field.name == "planning_initial_date" and not self.env.su:
+            # it runs as superuser below: make sure the caller can read the orders
+            self.check_access("read")
+            return super(SaleOrder, self.sudo())._compute_field_value(field)
+        return super()._compute_field_value(field)
+
     def action_confirm_distributor(self):
         # the confirmation runs as superuser below: make sure the caller can write the orders
         self.check_access("write")
