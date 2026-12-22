@@ -44,6 +44,7 @@ class StockPicking(models.Model):
                 "type": "ir.actions.act_window",
                 "res_model": "sale.return.close",
                 "view_mode": "form",
+                "views": [(False, "form")],
                 "target": "new",
                 "context": dict(self.env.context, default_picking_ids=self.ids),
             }

@@ -291,6 +291,8 @@ class TestReturnExchangeDemand(TransactionCase):
         if close is None:
             return res
         self.assertEqual(res["res_model"], "sale.return.close")
+        # Barcode runs the action without loading it, so it has to bring its views
+        self.assertEqual(res["views"], [(False, "form")])
         wizard = self.env["sale.return.close"].with_context(**res["context"]).create({})
         return wizard.action_close() if close else wizard.action_keep()
 
