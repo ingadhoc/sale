@@ -29,6 +29,7 @@ Several Improvements to sales:
 #. Add parameter in settings to propagate the UoM from the sale order to the picking.
 #. Add the information of the stock available by location in the forecast widget at the sale order line.
 #. Add a "Sale Order" smart button on stock moves linked to a sale order.
+#. Lets the warehouse user operate a delivery of a sale order of another company. Since Odoo 20 a sale order can be delivered from a warehouse of another company, and the delivery belongs to the warehouse company; read access on the sale order and its lines is widened to the companies that deliver it, so the transfer form opens and can be validated with permission on the warehouse company only. Create, update and delete keep the strict multi-company domain.
 
 IMPORTANT:
 ----------
