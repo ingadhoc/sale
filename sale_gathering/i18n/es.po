@@ -285,6 +285,11 @@ msgid ""
 "If you do not see it on the order, it belongs to another company: enable "
 "every company in the company selector to review it."
 msgstr ""
+"Estos pedidos de acopio ya tienen su factura de acopio, no se puede crear "
+"una segunda: %s.\n"
+"\n"
+"Si no la ve en el pedido, es de otra compañía: habilite todas las compañías "
+"en el selector de compañías para revisarla."
 
 #. module: sale_gathering
 #: model:ir.model.fields,field_description:sale_gathering.field_sale_order__withdrawn_amount
