@@ -161,9 +161,13 @@ class SaleOrderLine(models.Model):
         for rec in self.filtered("product_id"):
             # For product pack compatibility to cancel all of componept in case the product parent is cancel
             if pack_enable and rec.product_id.pack_ok and rec.pack_type == "detailed" and rec.pack_child_line_ids:
+                qty_delivered = rec.qty_delivered
                 rec.pack_child_line_ids.with_context(
                     cancel_from_order=True, cancel_lost_reason_id=lost_reason_id
                 ).button_cancel_remaining()
+                # with its components already lowered, the pack is recomputed as fully delivered
+                if float_compare(rec.qty_delivered, qty_delivered, precision_digits=precision):
+                    rec.qty_delivered = qty_delivered
             old_product_uom_qty = rec.product_uom_qty
 
             # Resetear printed=False en pickings asociados para evitar contra-entregas
