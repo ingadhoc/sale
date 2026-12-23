@@ -12,7 +12,6 @@ class SaleReturnClose(models.TransientModel):
     picking_ids = fields.Many2many("stock.picking", required=True)
     sale_order_ids = fields.Many2many("sale.order", compute="_compute_sale_order_ids")
     purchase_order_names = fields.Char(compute="_compute_purchase_order_names")
-    needs_exchange = fields.Boolean(compute="_compute_needs_exchange")
 
     def _compute_sale_order_ids(self):
         for wizard in self:
@@ -26,12 +25,6 @@ class SaleReturnClose(models.TransientModel):
                 moves = wizard.picking_ids.move_ids.filtered(lambda m: m.sale_line_id in lines)
                 names = moves.purchase_line_id.order_id.mapped("name")
             wizard.purchase_order_names = ", ".join(names)
-
-    def _compute_needs_exchange(self):
-        for wizard in self:
-            lines = wizard.picking_ids._get_sale_return_lines().sudo()
-            lines = lines.with_context(skip_open_return_ids=wizard.picking_ids.ids)
-            wizard.needs_exchange = not all(line._can_redeliver_returned() for line in lines)
 
     def _validate(self, close):
         ctx = {"sale_return_close": close}

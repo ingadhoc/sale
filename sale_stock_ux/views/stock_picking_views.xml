@@ -5,11 +5,10 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <button name="action_exchange" position="attributes">
-                <attribute name="invisible" add="sale_return_closed or sale_return_redelivered" separator=" or "/>
+                <attribute name="invisible" add="sale_return_closed" separator=" or "/>
             </button>
             <button name="action_exchange" position="after">
                 <field name="sale_return_closed" invisible="1"/>
-                <field name="sale_return_redelivered" invisible="1"/>
             </button>
         </field>
     </record>

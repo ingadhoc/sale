@@ -328,114 +328,6 @@ class TestReturnExchangeDemand(TransactionCase):
             lambda m: m.state not in ("done", "cancel") and m.location_id.usage == "internal"
         )
 
-    def test_keep_pending_creates_the_delivery(self):
-        """Dejar pendiente crea la entrega de lo devuelto, y Cambio ya no la puede duplicar."""
-        order = self._new_order(qty=8)
-        line = order.order_line
-        delivery = order.picking_ids
-        self._validate(delivery)
-        returned = self._return(delivery, qty=2)
-
-        self._validate_return(returned, close=False)
-
-        self.assertEqual(self._pending_out(order).product_uom_qty, 2.0)
-        self.assertEqual(line.quantity_returned, 2.0)
-        with self.assertRaises(UserError):
-            returned.action_exchange()
-
-        self._validate(self._pending_out(order).picking_id)
-        self.assertEqual(line.qty_delivered, 8.0)
-        self.assertEqual(line.quantity_returned, 0.0, "Lo que se volvió a entregar no queda como devuelto.")
-        self.assertFalse(order.with_returns)
-
-    def test_keep_pending_then_cancel_remaining(self):
-        order = self._new_order(qty=8)
-        delivery = order.picking_ids
-        self._validate(delivery)
-        self._validate_return(self._return(delivery, qty=2), close=False)
-
-        order.order_line.button_cancel_remaining()
-
-        self.assertEqual(order.order_line.product_uom_qty, 6.0)
-        self.assertEqual(order.order_line.quantity_returned, 2.0)
-        self.assertFalse(self._pending_out(order))
-        self.assertFalse(order.order_line._get_open_returns())
-
-    def test_keep_pending_on_locked_order(self):
-        order = self._new_order(qty=8)
-        delivery = order.picking_ids
-        self._validate(delivery)
-        returned = self._return(delivery, qty=2)
-        order.action_lock()
-
-        self._validate_return(returned, close=False)
-
-        self.assertTrue(order.locked)
-        self.assertEqual(self._pending_out(order).product_uom_qty, 2.0)
-
-    def test_keep_pending_with_return_backorder(self):
-        """Solo se vuelve a entregar lo recibido, no lo que todavía falta devolver."""
-        order = self._new_order(qty=10)
-        delivery = order.picking_ids
-        self._validate(delivery)
-        returned = self._return(delivery, qty=5)
-        returned.action_confirm()
-        returned.move_ids.quantity = 3
-        returned.move_ids.picked = True
-        res = self._validate_return(returned, close=False)
-        self.env[res["res_model"]].with_context(**res["context"]).create({}).process()
-        self.assertEqual(self._pending_out(order).product_uom_qty, 3.0)
-
-        backorder = returned.backorder_ids
-        backorder.action_assign()
-        backorder.move_ids.picked = True
-        self._validate_return(backorder, close=False)
-        self.assertEqual(sum(self._pending_out(order).mapped("product_uom_qty")), 5.0)
-
-    def test_keep_pending_two_steps(self):
-        """En 2 pasos la entrega nueva empieza por el pick, y la demanda de la línea queda bien contada."""
-        warehouse = self.env["stock.warehouse"].create(
-            {"name": "Test 2 steps", "code": "T2S", "delivery_steps": "pick_ship"}
-        )
-        self.env["stock.quant"]._update_available_quantity(self.product, warehouse.lot_stock_id, 20.0)
-        order = self.env["sale.order"].create(
-            {
-                "partner_id": self.partner.id,
-                "warehouse_id": warehouse.id,
-                "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 8, "price_unit": 100.0})],
-            }
-        )
-        order.action_confirm()
-        self._validate(order.picking_ids)
-        delivery = order.picking_ids.filtered(lambda p: p.state != "done")
-        self._validate(delivery)
-
-        self._validate_return(self._return(delivery, qty=2), close=False)
-
-        pending = self._pending_out(order)
-        self.assertEqual(pending.picking_type_id, warehouse.pick_type_id)
-        self.assertEqual(pending.product_uom_qty, 2.0)
-
-    def test_keep_pending_mto_uses_exchange(self):
-        """Con MTO no se compra de nuevo lo que ya volvió al stock: se repone con Cambio."""
-        mto = self.env.ref("stock.route_warehouse0_mto")
-        mto.write({"active": True, "product_selectable": True})
-        order = self._new_order(qty=8)
-        delivery = order.picking_ids
-        self._validate(delivery)
-        delivery.move_ids.rule_id = self.env["stock.rule"].search(
-            [("route_id", "=", mto.id), ("procure_method", "=", "make_to_order")], limit=1
-        )
-        returned = self._return(delivery, qty=2)
-        wizard = self.env["sale.return.close"].create({"picking_ids": [(6, 0, returned.ids)]})
-        self.assertTrue(wizard.needs_exchange)
-
-        self._validate_return(returned, close=False)
-
-        self.assertFalse(self._pending_out(order))
-        returned.action_exchange()
-        self.assertEqual(self._pending_out(order).product_uom_qty, 2.0)
-
     def test_return_with_exchange_does_not_ask(self):
         """Si ya se apretó Cambio, la devolución se valida sin preguntar y la venta no se toca."""
         order = self._new_order(qty=10)
@@ -549,11 +441,6 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertTrue(returned.backorder_ids)
         self.assertEqual(order.order_line.product_uom_qty, 4.0)
         self.assertFalse(self._pending_out(order))
-
-    def test_keep_pending_kit_with_return_backorder(self):
-        order, returned = self._return_kit_with_backorder(close=False)
-        self.assertTrue(returned.sale_return_redelivered)
-        self.assertEqual(sum(self._pending_out(order).mapped("product_uom_qty")), 2.0, "Solo el kit recibido.")
 
     def test_close_skips_what_was_not_returned(self):
         """Un producto que queda sin preparar en la devolución («Sin backorder») no se cierra."""
@@ -715,6 +602,7 @@ class TestReturnExchangeDemand(TransactionCase):
         self._validate_return(returned, close=False)
 
         self.assertFalse(returned.sale_return_closed)
+        returned.action_exchange()
         self.assertEqual(order.order_line.product_uom_qty, 10.0)
 
     def test_credit_note_from_invoice_warns(self):
