@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:49+0000\n"
-"PO-Revision-Date: 2026-12-14 16:49+0000\n"
+"POT-Creation-Date: 2026-12-23 16:03+0000\n"
+"PO-Revision-Date: 2026-12-23 16:03+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -41,6 +41,7 @@ msgid ""
 "#. Add field \"qty_to_deliver\" in the sale lines view.\n"
 "#. Add new field on order lines called \"quantity_returned\", used by the delivery status. Returns are invoiced as Odoo does: with invoicing policy \"ordered\" the returned quantity is not deducted from the quantity to invoice.\n"
 "#. Block cancelation of sale order if there are pickings in 'done' state.\n"
+"#. When a customer return is validated, ask whether the sale is closed or stays pending. To deliver the products again, use the Exchange button of the return; it is also noted in the return and in the sale.\n"
 "#. Add button on sale lines to allow cancelling of remaining qty to be delivered, and an action to cancel the remaining quantities of several sale orders at once.\n"
 "#. Block decreasing quantity on sale lines when there is a delivery linked.\n"
 "#. Integrate delivery status with returns logic.\n"
@@ -111,12 +112,19 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
-msgid "<strong>Close the sale</strong>: the customer keeps what is left. The ordered quantity is set to the delivered quantity, so the returned products are not invoiced (or a credit note is pending if they were), and anything still to deliver is cancelled."
+msgid ""
+"<strong>Close the sale</strong>: the customer keeps what is left. The "
+"ordered quantity is set to the delivered quantity, so the returned products "
+"are not invoiced (or a credit note is pending if they were), and anything "
+"still to deliver is cancelled."
 msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
-msgid "<strong>Keep pending</strong>: the returned products will be delivered again. The sale stays to deliver and to invoice for the ordered quantity."
+msgid ""
+"<strong>Keep pending</strong>: the sale stays open for the returned "
+"products. To deliver them again, use the <strong>Exchange</strong> button of"
+" this return."
 msgstr ""
 
 #. module: sale_stock_ux
@@ -124,7 +132,8 @@ msgstr ""
 msgid ""
 "Blue: Not Delivered/Started\n"
 "            Orange: Partially Delivered\n"
-"            Green: Fully Delivered"
+"            Green: Fully Delivered\n"
+"            Red: Cancelled"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -136,12 +145,16 @@ msgstr ""
 #. module: sale_stock_ux
 #. odoo-python
 #: code:addons/sale_stock_ux/models/sale_order_line.py:0
-msgid "Cancel remaining call for line \"%s\" (id %s), line qty updated from %s to %s"
+msgid ""
+"Cancel remaining call for line \"%s\" (id %s), line qty updated from %s to "
+"%s"
 msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_order_form
-msgid "Cancel remaining quanitity to be delivered. This will set line quantity equal to delivered qty and will cancel remaining moves"
+msgid ""
+"Cancel remaining quanitity to be delivered. This will set line quantity "
+"equal to delivered qty and will cancel remaining moves"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -152,7 +165,9 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_order_form
-msgid "Cancel remaining quantity to be delivered. This will set line quantity equal to delivered qty and will cancel remaining moves"
+msgid ""
+"Cancel remaining quantity to be delivered. This will set line quantity equal"
+" to delivered qty and will cancel remaining moves"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -219,7 +234,9 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model:ir.model.fields,help:sale_stock_ux.field_sale_order__force_delivery_status
-msgid "Forces the delivery status of the order, ignoring the actual deliveries: 'Fully Delivered' marks it as delivered even if deliveries are missing."
+msgid ""
+"Forces the delivery status of the order, ignoring the actual deliveries: "
+"'Fully Delivered' marks it as delivered even if deliveries are missing."
 msgstr ""
 
 #. module: sale_stock_ux
@@ -420,18 +437,39 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_return_close_form
-msgid "The products go back to the vendor, so the same applies to the purchase:"
+msgid ""
+"The products go back to the vendor, so the same applies to the purchase:"
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/stock_picking.py:0
+msgid ""
+"The products of the return %s stay pending. To deliver them again, use the "
+"Exchange button of that return."
 msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.sale_order_cancel_remaining_form
-msgid "The quantity of every line still to deliver will be set to the delivered quantity and its pending moves will be cancelled. This cannot be undone."
+msgid ""
+"The quantity of every line still to deliver will be set to the delivered "
+"quantity and its pending moves will be cancelled. This cannot be undone."
 msgstr ""
 
 #. module: sale_stock_ux
 #. odoo-python
 #: code:addons/sale_stock_ux/models/sale_order_line.py:0
-msgid "The sale cannot be closed while these other returns are open: %s. Validate or cancel them first, or choose Keep pending."
+msgid ""
+"The sale cannot be closed while these other returns are open: %s. Validate "
+"or cancel them first, or choose Keep pending."
+msgstr ""
+
+#. module: sale_stock_ux
+#. odoo-python
+#: code:addons/sale_stock_ux/models/stock_picking.py:0
+msgid ""
+"The sale stays open for the returned products. To deliver them again, use "
+"the Exchange button of this return."
 msgstr ""
 
 #. module: sale_stock_ux
@@ -447,18 +485,27 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_account_move_reversal
-msgid "This invoice comes from a sale with products to deliver. If the customer returned them, we recommend making the credit note from the sale: validate the return choosing <strong>Close the sale</strong> and then use <strong>Create invoice</strong> on the sale. A credit note made from here leaves the returned products to invoice again on the sale."
+msgid ""
+"This invoice comes from a sale with products to deliver. If the customer "
+"returned them, we recommend making the credit note from the sale: validate "
+"the return choosing <strong>Close the sale</strong> and then use "
+"<strong>Create invoice</strong> on the sale. A credit note made from here "
+"leaves the returned products to invoice again on the sale."
 msgstr ""
 
 #. module: sale_stock_ux
 #. odoo-python
 #: code:addons/sale_stock_ux/models/stock_picking.py:0
-msgid "This return closed the sale, so the customer keeps what is left. To deliver the products again, increase the quantity on the sale order."
+msgid ""
+"This return closed the sale, so the customer keeps what is left. To deliver "
+"the products again, increase the quantity on the sale order."
 msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.view_order_form
-msgid "This will set line quantity equal to delivery qty and will cancel remaining moves. This can not be undone. Are you sure you want to continue?"
+msgid ""
+"This will set line quantity equal to delivery qty and will cancel remaining "
+"moves. This can not be undone. Are you sure you want to continue?"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -475,7 +522,8 @@ msgstr ""
 #. module: sale_stock_ux
 #. odoo-python
 #: code:addons/sale_stock_ux/models/sale_order.py:0
-msgid "Unable to cancel sale order %s as some deliveries have already been done."
+msgid ""
+"Unable to cancel sale order %s as some deliveries have already been done."
 msgstr ""
 
 #. module: sale_stock_ux
@@ -485,13 +533,17 @@ msgstr ""
 
 #. module: sale_stock_ux
 #: model_terms:ir.ui.view,arch_db:sale_stock_ux.res_config_settings_view_form_sale
-msgid "Use the same UoM in the picking of the one selected in the sale order (instead of the default UoM of the product)"
+msgid ""
+"Use the same UoM in the picking of the one selected in the sale order "
+"(instead of the default UoM of the product)"
 msgstr ""
 
 #. module: sale_stock_ux
 #. odoo-python
 #: code:addons/sale_stock_ux/models/sale_order_line.py:0
-msgid "Validate or cancel these returns before cancelling the remaining quantity: %s"
+msgid ""
+"Validate or cancel these returns before cancelling the remaining quantity: "
+"%s"
 msgstr ""
 
 #. module: sale_stock_ux
@@ -508,5 +560,7 @@ msgstr ""
 #. module: sale_stock_ux
 #. odoo-python
 #: code:addons/sale_stock_ux/models/sale_order_line.py:0
-msgid "You are decreasing the ordered quantity! We recommend using the cancel remaining button and then setting the desired quantity."
+msgid ""
+"You are decreasing the ordered quantity! We recommend using the cancel "
+"remaining button and then setting the desired quantity."
 msgstr ""
