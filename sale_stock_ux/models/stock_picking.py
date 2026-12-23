@@ -68,7 +68,33 @@ class StockPicking(models.Model):
             for picking in returns:
                 if picking._get_done_sale_return_lines() & lines:
                     picking.sale_return_closed = True
+        elif "sale_return_close" in self.env.context:
+            returns._post_keep_pending_message()
         return res
+
+    def _post_keep_pending_message(self):
+        """Leave in the return and in the sale how to deliver again, as the question is not shown twice."""
+        for picking in self:
+            lines = picking._get_done_sale_return_lines().filtered(
+                lambda line: line.delivery_status == "to deliver" and not line._is_subscription_delivery()
+            )
+            if not lines:
+                continue
+            picking.message_post(
+                body=_(
+                    "The sale stays open for the returned products. To deliver them again, use the Exchange "
+                    "button of this return."
+                )
+            )
+            # the warehouse user may have no access to the sale
+            for order in lines.sudo().order_id:
+                order.message_post(
+                    body=_(
+                        "The products of the return %s stay pending. To deliver them again, use the Exchange "
+                        "button of that return.",
+                        picking._get_html_link(),
+                    )
+                )
 
     def _get_done_sale_return_lines(self):
         return self.move_ids.filtered(

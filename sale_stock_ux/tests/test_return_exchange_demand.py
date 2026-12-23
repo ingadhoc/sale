@@ -583,6 +583,28 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertFalse(line._get_open_returns())
         line.button_cancel_remaining()
 
+    def test_keep_pending_explains_the_exchange(self):
+        """Dejar pendiente no crea la entrega: deja escrito en la devolución y en la venta que se hace con Cambio."""
+        order = self._new_order(qty=8)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=2)
+
+        self._validate_return(returned, close=False)
+
+        self.assertEqual(order.picking_ids, delivery | returned)
+        self.assertIn("Exchange", returned.message_ids[0].body)
+        order_message = order.message_ids.filtered(lambda m: "Exchange" in (m.body or ""))
+        self.assertEqual(len(order_message), 1)
+        self.assertIn(f'data-oe-id="{returned.id}"', order_message.body)
+        self.assertTrue(order_message.subtype_id.internal, "Es una nota interna: no le llega al cliente.")
+
+        # el botón que nombra el mensaje está disponible y completa la venta
+        self.assertFalse(returned.show_return)
+        self._validate(self.env["stock.picking"].browse(returned.action_exchange()["res_id"]))
+        self.assertEqual(order.order_line.qty_delivered, 8.0)
+        self.assertEqual(order.order_line.delivery_status, "full")
+
     def test_no_exchange_after_closing(self):
         """Una devolución que cerró la venta no ofrece Cambio: entregaría más de lo pedido."""
         order = self._new_order(qty=10)
