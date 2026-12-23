@@ -115,3 +115,25 @@ class TestSaleStockProductPackUx(TestSaleProductPackBase):
         self._create_return_moves(picking.move_ids, {pack: 1.0})
 
         self.assertEqual(pack_line.quantity_returned, 1.0)
+
+    def test_cancel_remaining_partially_delivered_pack(self):
+        """Cancelling the components first must not make the pack look fully delivered."""
+        pack_line = self._add_so_line()
+        pack_line.product_uom_qty = 5
+        sale = self.sale_order
+        # sale_exception can turn action_confirm() into a no-op.
+        if "ignore_exception" in sale._fields:
+            sale.ignore_exception = True
+        sale.action_confirm()
+        picking = sale.picking_ids
+        for move in picking.move_ids:
+            move.quantity = move.product_uom_qty * 3 / 5
+        picking.move_ids.picked = True
+        picking._action_done()
+        self.assertEqual(pack_line.qty_delivered, 3.0)
+
+        pack_line.button_cancel_remaining()
+
+        self.assertEqual(pack_line.product_uom_qty, 3.0)
+        self.assertEqual(pack_line.qty_delivered, 3.0)
+        self.assertFalse(sale.picking_ids.filtered(lambda p: p.state not in ("done", "cancel")))
