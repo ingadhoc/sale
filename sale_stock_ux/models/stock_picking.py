@@ -12,6 +12,11 @@ class StockPicking(models.Model):
     sale_return_closed = fields.Boolean(
         copy=False, readonly=True, help="The sale was closed when validating this customer return."
     )
+    sale_return_redelivered = fields.Boolean(
+        copy=False,
+        readonly=True,
+        help="Validating this customer return created the delivery to send the returned products again.",
+    )
 
     def _prepare_return_move_default_values(self, move_id):
         vals = super()._prepare_return_move_default_values(move_id)
@@ -68,6 +73,9 @@ class StockPicking(models.Model):
             for picking in returns:
                 if picking._get_done_sale_return_lines() & lines:
                     picking.sale_return_closed = True
+        if self.env.context.get("sale_return_close") is False:
+            for picking in returns:
+                picking.sale_return_redelivered = picking._get_done_sale_return_lines()._redeliver_returned()
         return res
 
     def _get_done_sale_return_lines(self):
@@ -81,6 +89,13 @@ class StockPicking(models.Model):
                 _(
                     "This return closed the sale, so the customer keeps what is left. To deliver the "
                     "products again, increase the quantity on the sale order."
+                )
+            )
+        if self.sale_return_redelivered:
+            raise UserError(
+                _(
+                    "The delivery to send these products again was already created when this return was "
+                    "validated. To deliver more, increase the quantity on the sale order."
                 )
             )
         return super().action_exchange()

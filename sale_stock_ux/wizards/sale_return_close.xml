@@ -13,6 +13,13 @@
                     <li><strong>Close the sale</strong>: the customer keeps what is left. The ordered quantity is set to the delivered quantity, so the returned products are not invoiced (or a credit note is pending if they were), and anything still to deliver is cancelled.</li>
                     <li><strong>Keep pending</strong>: the returned products will be delivered again. The sale stays to deliver and to invoice for the ordered quantity.</li>
                 </ul>
+                <field name="needs_exchange" invisible="1"/>
+                <p invisible="needs_exchange">
+                    Keep pending also creates the new delivery.
+                </p>
+                <p class="alert alert-info" role="alert" invisible="not needs_exchange">
+                    Keep pending does not create the new delivery for these products: use Exchange on the return.
+                </p>
                 <field name="sale_order_ids" widget="many2many_tags" readonly="1"/>
                 <p invisible="not purchase_order_names">
                     The products go back to the vendor, so the same applies to the purchase: <field name="purchase_order_names" class="oe_inline" readonly="1"/>.

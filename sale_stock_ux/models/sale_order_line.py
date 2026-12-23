@@ -80,6 +80,52 @@ class SaleOrderLine(models.Model):
             "recurring_invoice" in self._fields and self.recurring_invoice and not self._subscription_is_one_time_sale()
         )
 
+    def _get_exchange_moves(self):
+        return self.move_ids.filtered(
+            lambda m: m.state != "cancel" and m.location_dest_id.usage == "customer" and m.picking_id.return_id
+        )
+
+    def _can_redeliver_returned(self):
+        """Whether launching the stock rules delivers exactly what was returned. If not, Exchange is used.
+
+        - Dropship: Odoo does not count the return, so nothing would be created.
+        - MTO: it would buy or manufacture again what is already back in stock.
+        - Subscriptions: Odoo handles the deliveries of each period.
+        - Exchanges Odoo does not count as delivered (2 and 3 steps, kits) would be delivered twice.
+        """
+        self.ensure_one()
+        if self._is_subscription_delivery():
+            return False
+        first_move = self.move_ids.sorted("id")[:1]
+        if first_move._is_dropshipped() or first_move.rule_id.procure_method == "make_to_order":
+            return False
+        exchange_moves = self._get_exchange_moves()
+        if self.move_ids.product_id - self.product_id:
+            return not exchange_moves
+        return not exchange_moves - self._get_outgoing_incoming_moves(strict=False)[0]
+
+    def _redeliver_returned(self):
+        """Create the delivery of the returned products, as Odoo only does it when the quantity changes.
+
+        Returns whether it was created. It is all or nothing, because Exchange works on the whole return.
+        """
+        # the warehouse user validating the return may have no access to the sale
+        lines = self.sudo().with_context(ignore_open_returns=True)
+        precision = self.env["decimal.precision"].precision_get("Product Unit")
+        lines = lines.filtered(
+            lambda line: (
+                line.state == "sale"
+                and float_compare(line._get_qty_procurement(), line.product_uom_qty, precision_digits=precision) < 0
+            )
+        )
+        if not lines or not all(line._can_redeliver_returned() for line in lines):
+            return False
+        orders_to_relock = lines.order_id.filtered("locked").with_context(tracking_disable=True)
+        orders_to_relock.write({"locked": False})
+        lines._action_launch_stock_rule()
+        orders_to_relock.write({"locked": True})
+        return True
+
     @api.depends()
     def _compute_qty_delivered(self):
         super()._compute_qty_delivered()
@@ -280,6 +326,7 @@ class SaleOrderLine(models.Model):
         "move_ids.product_uom_qty",
         "move_ids.quantity",
         "move_ids.uom_id",
+        "move_ids.picking_id.sale_return_redelivered",
     )
     def _compute_quantity_returned(self):
         for order_line in self:
@@ -304,6 +351,11 @@ class SaleOrderLine(models.Model):
                     quantity_returned -= move.uom_id._compute_quantity(
                         move.quantity, order_line.product_uom_id, rounding_method="HALF-UP"
                     )
+                kept_moves, redelivery_moves = order_line._get_redelivery_moves(return_moves)
+                quantity_returned -= min(
+                    sum(m.uom_id._compute_quantity(m.quantity, order_line.product_uom_id) for m in moves)
+                    for moves in (kept_moves, redelivery_moves)
+                )
                 quantity_returned = max(quantity_returned, 0.0)
                 bom_enable = "bom_ids" in self.env["product.template"]._fields
                 if bom_enable:
@@ -365,6 +417,13 @@ class SaleOrderLine(models.Model):
                                 {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False},
                             )
                             quantity_returned = max(quantity_returned - exchanged, 0.0)
+                        kept_moves, redelivery_moves = order_line._get_redelivery_moves(return_moves)
+                        if redelivery_moves:
+                            all_in = {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False}
+                            quantity_returned -= min(
+                                moves._compute_kit_quantities(order_line.product_id, order_qty, relevant_bom, all_in)
+                                for moves in (kept_moves, redelivery_moves)
+                            )
 
                     # If no relevant BOM is found, fall back on the all-or-nothing policy. This happens
                     # when the product sold is made only of kits. In this case, the BOM of the stock moves
@@ -375,6 +434,25 @@ class SaleOrderLine(models.Model):
                         else:
                             quantity_returned = 0.0
             order_line.quantity_returned = quantity_returned
+
+    def _get_redelivery_moves(self, return_moves):
+        """Returns that created a new delivery, and the deliveries done after them (they are not linked)."""
+        self.ensure_one()
+        kept_moves = return_moves.filtered(
+            lambda m: m.location_id.usage == "customer" and m.picking_id.sale_return_redelivered
+        )
+        if not kept_moves:
+            return kept_moves, kept_moves
+        since = min((m.date, m.id) for m in kept_moves)
+        redelivery_moves = self.move_ids.filtered(
+            lambda m: (
+                m.state == "done"
+                and m.location_dest_id.usage == "customer"
+                and not m.picking_id.return_id
+                and (m.date, m.id) > since
+            )
+        )
+        return kept_moves, redelivery_moves
 
     @api.depends("product_template_id")
     def _compute_stock_by_location(self):
