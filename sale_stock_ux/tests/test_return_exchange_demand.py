@@ -618,3 +618,21 @@ class TestReturnExchangeDemand(TransactionCase):
         )
 
         self.assertTrue(reversal.sale_stock_warning)
+
+    def test_credit_note_does_not_warn_with_delivered_quantities(self):
+        """Con «según lo entregado» lo devuelto no se vuelve a facturar: no hay nada que avisar."""
+        self.product.invoice_policy = "delivery"
+        order = self._new_order(qty=10)
+        if "type_id" in order._fields:
+            order.type_id = False
+        self._validate(order.picking_ids)
+        invoice = order._create_invoices()
+        invoice.action_post()
+
+        reversal = (
+            self.env["account.move.reversal"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"journal_id": invoice.journal_id.id})
+        )
+
+        self.assertFalse(reversal.sale_stock_warning)
