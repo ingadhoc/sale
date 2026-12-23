@@ -24,7 +24,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_exception_credit_limit/models/account_move.py:0
 msgid "%(partner_name)s has reached its credit limit of: %(credit_limit)s"
-msgstr ""
+msgstr "%(partner_name)s alcanzó su límite de crédito de: %(credit_limit)s"
 
 #. module: sale_exception_credit_limit
 #: model:res.groups,name:sale_exception_credit_limit.credit_config
@@ -45,7 +45,7 @@ msgstr "Límite de Crédito Excedido"
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_res_partner__credit_with_confirmed_orders
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_res_users__credit_with_confirmed_orders
 msgid "Credit Taken"
-msgstr ""
+msgstr "Crédito tomado"
 
 #. module: sale_exception_credit_limit
 #: model:ir.model,name:sale_exception_credit_limit.model_account_move
@@ -69,24 +69,26 @@ msgid ""
 "Total amount due (including sales orders and this document): "
 "%(total_credit)s"
 msgstr ""
+"Importe total adeudado (incluyendo pedidos de venta y este documento): "
+"%(total_credit)s"
 
 #. module: sale_exception_credit_limit
 #. odoo-python
 #: code:addons/sale_exception_credit_limit/models/account_move.py:0
 msgid "Total amount due (including sales orders): %(total_credit)s"
-msgstr ""
+msgstr "Importe total adeudado (incluyendo pedidos de venta): %(total_credit)s"
 
 #. module: sale_exception_credit_limit
 #. odoo-python
 #: code:addons/sale_exception_credit_limit/models/account_move.py:0
 msgid "Total amount due (including this document): %(total_credit)s"
-msgstr ""
+msgstr "Importe total adeudado (incluyendo este documento): %(total_credit)s"
 
 #. module: sale_exception_credit_limit
 #. odoo-python
 #: code:addons/sale_exception_credit_limit/models/account_move.py:0
 msgid "Total amount due: %(total_credit)s"
-msgstr ""
+msgstr "Importe total adeudado: %(total_credit)s"
 
 #. module: sale_exception_credit_limit
 #: model:ir.model.fields,help:sale_exception_credit_limit.field_res_partner__credit_with_confirmed_orders
@@ -95,6 +97,8 @@ msgid ""
 "Total amount this customer owes you (including not invoiced confirmed sale "
 "orders and draft invoices)."
 msgstr ""
+"Importe total que este cliente le debe (incluidos los pedidos de venta "
+"confirmados no facturados y las facturas borrador)."
 
 #. module: sale_exception_credit_limit
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_res_partner__user_credit_config
