@@ -13,15 +13,15 @@ class TaskStopRunningTimersConfirmation(models.TransientModel):
 
     @api.model
     def default_sale_order_line_ids(self):
-        return self.env["sale.order"].browse(self.env.context.get("active_ids", [])).mapped("order_line")
+        # the mass cancellation does not touch services, the button of the line does
+        orders = self.env["sale.order"].browse(self.env.context.get("active_ids", []))
+        return orders.order_line.filtered(lambda line: line.product_id.type != "service")
 
     def _compute_lost_qty_enabled(self):
         self.lost_qty_enabled = self.env.user.has_group("sale_ux.group_lost_qty")
 
     def action_confirm(self):
-        lines = self.sale_order_line_ids.filtered(
-            lambda x: x.delivery_status == "to deliver" and x.product_id.type != "service"
-        )
+        lines = self.sale_order_line_ids.filtered(lambda x: x.delivery_status == "to deliver")
         # an order with open returns is skipped instead of stopping the others
         skipped = lines.filtered(lambda line: line._get_open_returns()).order_id
         (lines - skipped.order_line).with_context(
