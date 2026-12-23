@@ -26,12 +26,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/sale_exception_credit_limit/models/account_move.py:0
 msgid "%(partner_name)s has reached its credit limit of: %(credit_limit)s"
+<<<<<<< 3396d7de91948bd6bc165325f25acf45a390456f
 msgstr "%(partner_name)s alcanzó su límite de crédito de: %(credit_limit)s"
 
 #. module: sale_exception_credit_limit
 #: model:ir.model,name:sale_exception_credit_limit.model_res_company
 msgid "Companies"
 msgstr "Empresas"
+||||||| 8c34af7db196c5220ed03cb13a0cb3c35070cdb2
+msgstr ""
+=======
+msgstr "%(partner_name)s alcanzó su límite de crédito de: %(credit_limit)s"
+>>>>>>> 3fbeeb5e8518caba4d4eabbbd8b959d3652a3f5f
 
 #. module: sale_exception_credit_limit
 #: model:res.groups,name:sale_exception_credit_limit.credit_config
@@ -52,6 +58,7 @@ msgstr "Límite de crédito excedido"
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_res_partner__credit_with_confirmed_orders
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_res_users__credit_with_confirmed_orders
 msgid "Credit Taken"
+<<<<<<< 3396d7de91948bd6bc165325f25acf45a390456f
 msgstr "Credito tomado"
 
 #. module: sale_exception_credit_limit
@@ -74,6 +81,11 @@ msgstr "Habilita el uso de límite de crédito en contactos."
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_sale_order__id
 msgid "ID"
 msgstr "Id"
+||||||| 8c34af7db196c5220ed03cb13a0cb3c35070cdb2
+msgstr ""
+=======
+msgstr "Crédito tomado"
+>>>>>>> 3fbeeb5e8518caba4d4eabbbd8b959d3652a3f5f
 
 #. module: sale_exception_credit_limit
 #: model:ir.model,name:sale_exception_credit_limit.model_account_move
@@ -129,8 +141,14 @@ msgid ""
 "Total amount this customer owes you (including not invoiced confirmed sale "
 "orders and draft invoices)."
 msgstr ""
+<<<<<<< 3396d7de91948bd6bc165325f25acf45a390456f
 "Importe total que este cliente le debe (incluidas las órdenes de venta "
 "confirmadas no facturadas y las facturas borrador)."
+||||||| 8c34af7db196c5220ed03cb13a0cb3c35070cdb2
+=======
+"Importe total que este cliente le debe (incluidos los pedidos de venta "
+"confirmados no facturados y las facturas borrador)."
+>>>>>>> 3fbeeb5e8518caba4d4eabbbd8b959d3652a3f5f
 
 #. module: sale_exception_credit_limit
 #: model:ir.model.fields,field_description:sale_exception_credit_limit.field_res_partner__user_credit_config
