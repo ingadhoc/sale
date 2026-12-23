@@ -36,11 +36,49 @@ class SaleOrderLine(models.Model):
 
     def _get_qty_procurement(self, previous_product_uom_qty=False):
         qty = super()._get_qty_procurement(previous_product_uom_qty=previous_product_uom_qty)
+        bom = self.env.context.get("ignore_open_returns") and self._get_kit_bom()
+        if bom:
+            return self._get_kit_qty_procurement_without_open_returns(bom, previous_product_uom_qty)
         outgoing_moves = self._get_outgoing_incoming_moves(strict=False)[0]
         for move in outgoing_moves.filtered(lambda m: m.is_exchange_move):
             qty_to_compute = move.quantity if move.state == "done" else move.product_uom_qty
             qty -= move.uom_id._compute_quantity(qty_to_compute, self.product_uom_id, rounding_method="HALF-UP")
         return qty
+
+    def _get_outgoing_incoming_moves(self, strict=True):
+        outgoing_moves, incoming_moves = super()._get_outgoing_incoming_moves(strict=strict)
+        if self.env.context.get("ignore_open_returns"):
+            # goods not received yet must not be delivered again
+            incoming_moves = incoming_moves.filtered(lambda m: m.state == "done")
+        return outgoing_moves, incoming_moves
+
+    def _get_kit_bom(self):
+        self.ensure_one()
+        if "bom_ids" not in self.env["product.template"]._fields:
+            return False
+        boms = self.env["mrp.bom"].sudo()
+        return boms._bom_find(self.product_id, bom_type="phantom", company_id=self.company_id.id)[self.product_id]
+
+    def _get_kit_qty_procurement_without_open_returns(self, bom, previous_product_uom_qty=False):
+        """Same as Odoo does for kits, without the component moves of the returns not received yet."""
+        moves = self.move_ids.filtered(
+            lambda m: (
+                m.state != "cancel"
+                and m.location_dest_usage != "inventory"
+                and (m.state == "done" or m.location_id.usage != "customer")
+            )
+        )
+        order_qty = (previous_product_uom_qty or {}).get(self.id, self.product_uom_qty)
+        order_qty = self.product_uom_id._compute_quantity(order_qty, bom.uom_id)
+        qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, self._get_incoming_outgoing_moves_filter())
+        return bom.uom_id._compute_quantity(qty, self.product_uom_id)
+
+    def _is_subscription_delivery(self):
+        """Lines delivered on every renewal: their quantity is the one of the next periods too."""
+        self.ensure_one()
+        return bool(
+            "recurring_invoice" in self._fields and self.recurring_invoice and not self._subscription_is_one_time_sale()
+        )
 
     @api.depends()
     def _compute_qty_delivered(self):
@@ -193,18 +231,13 @@ class SaleOrderLine(models.Model):
         )
         if not moves:
             return 0.0
-        if "bom_ids" in self.env["product.template"]._fields:
-            bom = (
-                self.env["mrp.bom"]
-                .sudo()
-                ._bom_find(self.product_id, bom_type="phantom", company_id=self.company_id.id)[self.product_id]
-            )
-            if bom:
-                # kits are counted in whole kits from the component moves, as Odoo does for the delivered quantity
-                order_qty = self.product_uom_id._compute_quantity(self.product_uom_qty, bom.uom_id)
-                filters = {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False}
-                qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, filters)
-                return bom.uom_id._compute_quantity(qty, self.product_uom_id)
+        bom = self._get_kit_bom()
+        if bom:
+            # kits are counted in whole kits from the component moves, as Odoo does for the delivered quantity
+            order_qty = self.product_uom_id._compute_quantity(self.product_uom_qty, bom.uom_id)
+            filters = {"incoming_moves": lambda m: True, "outgoing_moves": lambda m: False}
+            qty = moves._compute_kit_quantities(self.product_id, order_qty, bom, filters)
+            return bom.uom_id._compute_quantity(qty, self.product_uom_id)
         moves = moves.filtered(lambda m: m.product_id == self.product_id)
         return sum(m.uom_id._compute_quantity(m.product_uom_qty, self.product_uom_id) for m in moves)
 

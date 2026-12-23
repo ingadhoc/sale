@@ -323,6 +323,11 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertEqual(line.product_uom_qty, 10.0)
         self.assertEqual(line.delivery_status, "to deliver")
 
+    def _pending_out(self, order):
+        return order.order_line.move_ids.filtered(
+            lambda m: m.state not in ("done", "cancel") and m.location_id.usage == "internal"
+        )
+
     def test_return_with_exchange_does_not_ask(self):
         """Si ya se apretó Cambio, la devolución se valida sin preguntar y la venta no se toca."""
         order = self._new_order(qty=10)
@@ -389,6 +394,133 @@ class TestReturnExchangeDemand(TransactionCase):
         self.assertTrue(returned.backorder_ids)
         self.assertEqual(line.product_uom_qty, 7.0)
         self.assertEqual(line.quantity_returned, 3.0)
+        self.assertFalse(self._pending_out(order), "Lo que falta devolver no se vuelve a entregar.")
+
+        # al llegar lo que faltaba se vuelve a preguntar
+        self._validate_return(returned.backorder_ids, close=True)
+        self.assertEqual(line.product_uom_qty, 5.0)
+        self.assertFalse(self._pending_out(order))
+
+    def _new_kit_order(self, qty):
+        if "mrp.bom" not in self.env:
+            self.skipTest("mrp is not installed")
+        kit = self.env["product.product"].create(
+            {"name": "Test Return Kit", "type": "consu", "invoice_policy": "order"}
+        )
+        self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": kit.product_tmpl_id.id,
+                "type": "phantom",
+                "bom_line_ids": [(0, 0, {"product_id": self.product.id, "product_qty": 2})],
+            }
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [(0, 0, {"product_id": kit.id, "product_uom_qty": qty, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        return order
+
+    def _return_kit_with_backorder(self, close):
+        """5 kits entregados, se devuelven 2 y se recibe 1."""
+        order = self._new_kit_order(5)
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=4)
+        returned.action_confirm()
+        returned.move_ids.quantity = 2
+        returned.move_ids.picked = True
+        res = self._validate_return(returned, close=close)
+        self.env[res["res_model"]].with_context(**res["context"]).create({}).process()
+        return order, returned
+
+    def test_close_kit_with_return_backorder(self):
+        order, returned = self._return_kit_with_backorder(close=True)
+        self.assertTrue(returned.backorder_ids)
+        self.assertEqual(order.order_line.product_uom_qty, 4.0)
+        self.assertFalse(self._pending_out(order))
+
+    def test_close_skips_what_was_not_returned(self):
+        """Un producto que queda sin preparar en la devolución («Sin backorder») no se cierra."""
+        other = self.product.copy({"name": "Test Not Returned"})
+        warehouse = self.env["stock.warehouse"].search([("company_id", "=", self.env.company.id)], limit=1)
+        self.env["stock.quant"]._update_available_quantity(other, warehouse.lot_stock_id, 100.0)
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [
+                    (0, 0, {"product_id": product.id, "product_uom_qty": 10, "price_unit": 100.0})
+                    for product in (self.product, other)
+                ],
+            }
+        )
+        order.action_confirm()
+        delivery = order.picking_ids
+        delivery.action_assign()
+        delivery.move_ids.quantity = 6
+        delivery.move_ids.picked = True
+        delivery.with_context(skip_backorder=True)._action_done()
+        returned = self._return(delivery, qty=2)
+        returned.action_confirm()
+        returned.move_ids.quantity = 2
+        returned.move_ids.filtered(lambda m: m.product_id == self.product).picked = True
+
+        res = self._validate_return(returned, close=True)
+        self.assertEqual(res["res_model"], "stock.backorder.confirmation")
+        self.env[res["res_model"]].with_context(**res["context"]).create({}).process_cancel_backorder()
+
+        line, other_line = order.order_line.sorted(lambda sol: sol.product_id != self.product)
+        self.assertEqual(line.product_uom_qty, 4.0)
+        self.assertEqual(other_line.product_uom_qty, 10.0)
+        self.assertEqual(self._pending_out(order).product_id, other)
+        self.assertEqual(self._pending_out(order).product_uom_qty, 4.0)
+
+    def test_line_button_cancels_a_service(self):
+        """El botón de la línea cancela un servicio igual con y sin la cantidad no vendida activa."""
+        service = self.env["product.product"].create(
+            {"name": "Test Return Service", "type": "service", "invoice_policy": "order"}
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "order_line": [(0, 0, {"product_id": service.id, "product_uom_qty": 3, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        line = order.order_line
+        self.assertEqual(line.delivery_status, "to deliver")
+
+        action = line.action_open_cancel_remaining()
+        self.env[action["res_model"]].with_context(**action["context"]).create({}).action_confirm()
+        self.assertEqual(line.product_uom_qty, 0.0)
+
+    def test_return_does_not_close_a_subscription(self):
+        """La cantidad de una suscripción es también la de las renovaciones: no se pregunta ni se baja."""
+        if "recurring_invoice" not in self.env["sale.order.line"]._fields:
+            self.skipTest("sale_subscription is not installed")
+        self.product.recurring_invoice = True
+        plan = self.env["sale.subscription.plan"].create(
+            {"name": "Test Monthly", "billing_period_value": 1, "billing_period_unit": "month"}
+        )
+        order = self.env["sale.order"].create(
+            {
+                "partner_id": self.partner.id,
+                "plan_id": plan.id,
+                "order_line": [(0, 0, {"product_id": self.product.id, "product_uom_qty": 5, "price_unit": 100.0})],
+            }
+        )
+        order.action_confirm()
+        delivery = order.picking_ids
+        self._validate(delivery)
+        returned = self._return(delivery, qty=2)
+
+        res = self._validate_return(returned)
+
+        self.assertNotIn("sale.return.close", str(res))
+        self.assertEqual(returned.state, "done")
+        self.assertEqual(order.order_line.product_uom_qty, 5.0)
 
     def test_mass_cancel_skips_orders_with_open_returns(self):
         """La cancelación masiva saltea la venta con una devolución abierta y cancela las demás."""

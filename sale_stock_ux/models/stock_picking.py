@@ -38,7 +38,9 @@ class StockPicking(models.Model):
         ).sale_line_id
 
     def _pre_action_done_hook(self):
-        if "sale_return_close" not in self.env.context and self._get_sale_return_lines():
+        lines = self._get_sale_return_lines() if "sale_return_close" not in self.env.context else []
+        # a subscription is not closed on a return: its quantity is also the one of the next renewals
+        if any(not line._is_subscription_delivery() for line in lines):
             return {
                 "name": _("Customer return"),
                 "type": "ir.actions.act_window",
@@ -51,18 +53,27 @@ class StockPicking(models.Model):
         return super()._pre_action_done_hook()
 
     def _action_done(self):
-        lines_by_picking = {}
-        if self.env.context.get("sale_return_close"):
-            lines_by_picking = {picking: picking._get_sale_return_lines() for picking in self}
+        returns = self.filtered(lambda p: p._get_sale_return_lines())
         res = super()._action_done()
-        lines = self.env["sale.order.line"].union(*lines_by_picking.values())
-        lines = lines.filtered(lambda line: line.delivery_status == "to deliver")
-        # the backorder of the return being validated is not another open return
-        lines.with_context(skip_open_return_ids=(self | self.backorder_ids).ids).button_cancel_remaining()
-        for picking, picking_lines in lines_by_picking.items():
-            if picking_lines & lines:
-                picking.sale_return_closed = True
+        returns = returns.filtered(lambda p: p.state == "done")
+        if self.env.context.get("sale_return_close"):
+            lines = returns._get_done_sale_return_lines().filtered(
+                lambda line: line.delivery_status == "to deliver" and not line._is_subscription_delivery()
+            )
+            # the backorder of the return being validated is not another open return, and what it still has to
+            # receive must not be delivered again
+            lines.with_context(
+                skip_open_return_ids=(self | self.backorder_ids).ids, ignore_open_returns=True
+            ).button_cancel_remaining()
+            for picking in returns:
+                if picking._get_done_sale_return_lines() & lines:
+                    picking.sale_return_closed = True
         return res
+
+    def _get_done_sale_return_lines(self):
+        return self.move_ids.filtered(
+            lambda m: m.state == "done" and m.location_id.usage == "customer" and m.to_refund and m.sale_line_id
+        ).sale_line_id
 
     def action_exchange(self):
         if self.sale_return_closed:
