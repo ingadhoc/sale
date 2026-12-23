@@ -180,6 +180,7 @@ class SaleOrder(models.Model):
         if not self:
             return
         self.ensure_one()
+        self._update_currency_from_pricelist()
         self._recompute_prices()
         if self.pricelist_id:
             message = _(
@@ -189,6 +190,15 @@ class SaleOrder(models.Model):
         else:
             message = _("Product prices have been recomputed.")
         self.message_post(body=message)
+
+    def _update_currency_from_pricelist(self):
+        """The order currency is recomputed only when the pricelist changes, not when the currency
+        of that pricelist does, so a quotation keeps the old currency while showing the new one.
+        Confirmed orders are left alone: they keep the currency they were sold in."""
+        for order in self.filtered(lambda o: o.state in ("draft", "sent")):
+            currency = order.pricelist_id.currency_id
+            if currency and currency != order.currency_id:
+                order.currency_id = currency
 
     def _create_invoices(self, final=False, grouped=False):
         invoices = super()._create_invoices(final=final, grouped=grouped)
