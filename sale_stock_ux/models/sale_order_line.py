@@ -96,6 +96,12 @@ class SaleOrderLine(models.Model):
         pack_enable = "pack_ok" in self.env["product.template"]._fields
         lost_reason_id = self.env.context.get("cancel_lost_reason_id")
         precision = self.env["decimal.precision"].precision_get("Product Unit")
+        # price and discounts depend on the quantity: lowering it must not reprice the sale with today's prices
+        protected = [
+            self._fields[name]
+            for name in ("price_unit", "technical_price_unit", "discount", "discount1", "discount2", "discount3")
+            if name in self._fields
+        ]
         lines = self.filtered("product_id")
         packs = components = self.browse()
         if pack_enable:
@@ -133,7 +139,8 @@ class SaleOrderLine(models.Model):
                 # a pack's delivered qty comes from its components' qty, so the pack goes before them,
                 # without spreading its qty to them (update_prices): each one is cancelled to its own delivered qty
                 line = line.with_context(update_prices=True)
-            line.product_uom_qty = new_qty
+            with self.env.protecting(protected, rec):
+                line.product_uom_qty = new_qty
             # what was cancelled is recorded as quoted and not sold, with its reason
             cancelled_qty = old_product_uom_qty - rec.product_uom_qty
             if lost_reason_id and float_compare(cancelled_qty, 0.0, precision_digits=precision) > 0:
