@@ -14,8 +14,11 @@
 Website Sale Exception
 ======================
 
-This module integrates ``website_sale`` with ``sale_exception_print`` to prevent errors
-when previewing sale orders with print exceptions.
+This module keeps ``website_sale`` and ``sale_exception_print`` working together: the
+preview of a quotation is only stopped by an exception that blocks printing, and the
+popup of that exception is shown by ``base_exception``, not by the preview action.
+
+It carries no code of its own, only the tests of that behaviour.
 
 Installation
 ============
