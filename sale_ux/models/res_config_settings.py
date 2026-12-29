@@ -20,7 +20,7 @@ class ResConfigSettings(models.TransientModel):
             ("256_100", "100x100px"),
             ("512_150", "150x150px"),
         ],
-        string="Image Size on Report",
+        string="Image Size",
         default="128_50",
         config_parameter="sale_ux.product_image_size",
     )

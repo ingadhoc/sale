@@ -17,5 +17,20 @@
                 </td>
             </tr>
         </tbody>
+        <div name="sol_table" position="before">
+            <t t-set="show_images" t-value="sale_order.env['ir.config_parameter'].sudo().get_param('sale_ux.show_product_image_on_report')"/>
+            <t t-set="product_image_size" t-value="sale_order.env['ir.config_parameter'].sudo().get_param('sale_ux.product_image_size', '128_50')"/>
+            <t t-set="display_size" t-value="int(product_image_size.split('_')[1])"/>
+            <t t-set="image_field" t-value="'image_256' if display_size &gt; 100 else 'image_128'"/>
+        </div>
+        <!-- By position: website_sale replaces the span with the product name -->
+        <xpath expr="//td[@name='td_product_name']/*[1]" position="before">
+            <img t-if="show_images and line.product_id[image_field]"
+                 name="product_image"
+                 class="float-start me-2"
+                 t-att-src="image_data_uri(line.product_id[image_field])"
+                 t-attf-style="max-width: {{display_size}}px; max-height: {{display_size}}px; object-fit: contain;"
+                 alt="Product image"/>
+        </xpath>
     </template>
 </odoo>
