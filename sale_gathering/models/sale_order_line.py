@@ -24,7 +24,8 @@ class SaleOrderLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         lines = super().create(vals_list)
-        lines.order_id._check_gathering_single_tax()
+        orders = lines.order_id
+        orders._check_gathering_single_tax(orders._gathering_known_rates(ignore_lines=lines))
         return lines
 
     def write(self, vals):
@@ -41,10 +42,11 @@ class SaleOrderLine(models.Model):
                     raise UserError(
                         _("It is not possible to add discounts once the product has been invoiced or delivered.")
                     )
+        rates_before = self.order_id._gathering_known_rates() if ("tax_id" in vals or "product_id" in vals) else None
         res = super().write(vals)
-        if "tax_id" in vals or "product_id" in vals:
+        if rates_before is not None:
             # saving every line at one rate and editing one afterwards walked around the check
-            self.order_id._check_gathering_single_tax()
+            self.order_id._check_gathering_single_tax(rates_before)
         return res
 
     @api.constrains("discount")

@@ -237,7 +237,18 @@ class SaleOrder(models.Model):
         names = [", ".join(AccountTax.browse(sorted(key)).mapped("name")) or untaxed for key in keys]
         return ", ".join(sorted(names))
 
-    def _check_gathering_single_tax(self):
+    def _gathering_known_rates(self, ignore_lines=None):
+        """The rates each order in `self` already holds, `ignore_lines` left out.
+
+        Taken before a change, it is what `_check_gathering_single_tax` compares against.
+        """
+        ignored = ignore_lines or self.env["sale.order.line"]
+        return {
+            order: order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment) - ignored)
+            for order in self
+        }
+
+    def _check_gathering_single_tax(self, known_rates=None):
         """A gathering order holds a single set of taxes.
 
         The canje deducts the down payment with an invoice line that carries its own taxes, so
@@ -246,11 +257,18 @@ class SaleOrder(models.Model):
         created and whenever one changes rate, instead of with a constraint, so the orders
         already saved with mixed rates still open and still write.
 
+        `known_rates` is what the order held before the change, from `_gathering_known_rates`.
+        With it, an order already saved with mixed rates keeps loading and editing the rates it
+        already had, and only a rate it did not have is rejected: those orders are the ones the
+        check exists to protect, and locking them out leaves the customer unable to withdraw
+        what the gathering already paid for. Without it the order has to come out single-rated,
+        which is what a brand new one and a confirmation are held to.
+
         What counts is the rate alone, here and in the canje: perceptions are ignored.
         """
         for order in self.filtered("is_gathering"):
             keys = order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment))
-            if len(keys) > 1:
+            if len(keys) > 1 and (known_rates is None or keys - known_rates.get(order, set())):
                 raise ValidationError(
                     _(
                         "A gathering order holds one tax rate only, and %(order)s mixes %(taxes)s.\n\n"

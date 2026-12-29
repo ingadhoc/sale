@@ -41,6 +41,10 @@ To use this module, you need to:
    against the lines taxed like it, so a withdrawal of another rate would be
    deducted as 0 and charged a second time: use one gathering order per rate.
 
+#. An order saved with mixed rates before this check keeps loading and
+   withdrawing the rates it already had, and only a rate it did not have is
+   rejected. Its canje still stops where the deduction would come out at 0.
+
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
    :target: http://runbot.adhoc.com.ar/

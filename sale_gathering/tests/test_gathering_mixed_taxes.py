@@ -238,6 +238,44 @@ class TestGatheringMixedTaxes(TransactionCase):
         self.assertTrue(canje, "El retiro de la alicuota acopiada tiene que seguir facturando.")
         self.assertEqual(canje.amount_total, 0.0, "El canje de la alicuota acopiada cierra en cero.")
 
+    def _legacy_mixed_order(self):
+        """Un acopio de los que ya estaban guardados mezclados, con su anticipo cobrado al 21%."""
+        order, _downpayment = self._gathered_order([(self.product_21, 10.0, 1000.0), (self.product_21, 2.0, 500.0)])
+        vieja = order.order_line.filtered(lambda line: not line.is_downpayment)[1]
+        self._mezclar_sin_pasar_por_write(vieja, self.tax_105)
+        return order, vieja
+
+    def test_a_legacy_mixed_order_still_loads_its_own_rate(self):
+        # El PV 001-00044216 del ticket: quedo mezclado de antes y, con el bloqueo, dejo de
+        # aceptar cualquier producto, incluso de la alicuota del acopio. Ese saldo hay que
+        # poder entregarlo.
+        order, _vieja = self._legacy_mixed_order()
+        order.write(
+            {"order_line": [(0, 0, {"product_id": self.product_21.id, "product_uom_qty": 3.0, "price_unit": 1000.0})]}
+        )
+        self.assertEqual(
+            len(order.order_line.filtered(lambda line: line.product_id == self.product_21)),
+            3,
+            "Un acopio ya mezclado tiene que seguir cargando productos de la alicuota que acopio.",
+        )
+
+    def test_a_legacy_mixed_order_still_rejects_a_new_rate(self):
+        # Que ya este mezclado no lo vuelve tierra de nadie: una alicuota que no tenia se frena.
+        order, _vieja = self._legacy_mixed_order()
+        exento = self._create_product("Exento", self.env["account.tax"])
+        with self.assertRaises(ValidationError):
+            order.write(
+                {"order_line": [(0, 0, {"product_id": exento.id, "product_uom_qty": 1.0, "price_unit": 100.0})]}
+            )
+
+    def test_a_legacy_mixed_order_keeps_editing_the_rates_it_has(self):
+        # Corregir la linea vieja por otro producto de su misma alicuota tampoco empeora nada.
+        order, vieja = self._legacy_mixed_order()
+        otro_105 = self._create_product("Otro regulador", self.tax_105)
+        vieja.write({"product_id": otro_105.id})
+        self.assertEqual(vieja.product_id, otro_105)
+        self.assertEqual(vieja.tax_id, self.tax_105)
+
     def test_order_already_mixed_cannot_invoice_the_canje(self):
         # Las ~30 ordenes ya guardadas con alicuotas mezcladas no pasan por el chequeo de
         # create, y el canje es donde la mezcla se convierte en plata.
