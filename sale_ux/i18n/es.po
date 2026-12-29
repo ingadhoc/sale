@@ -415,8 +415,8 @@ msgstr "Imagen"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__product_image_size
-msgid "Image Size on Report"
-msgstr "Tamaño de imagen en el reporte"
+msgid "Image Size"
+msgstr "Tamaño de imagen"
 
 #. module: sale_ux
 #. odoo-python
@@ -704,6 +704,7 @@ msgstr "Variante de producto"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.report_saleorder
+#: model_terms:ir.ui.view,arch_db:sale_ux.sale_order_portal_content
 msgid "Product image"
 msgstr "Imagen del producto"
 
@@ -887,8 +888,8 @@ msgstr "Mostrar Imagen del Producto"
 
 #. module: sale_ux
 #: model_terms:ir.ui.view,arch_db:sale_ux.res_config_settings_view_form_inherit
-msgid "Show Product Image on quotation report"
-msgstr "Mostrar imagen del producto en las cotizaciones"
+msgid "Show Product Image on the quotation report and the online quotation"
+msgstr "Mostrar imagen del producto en el reporte de cotización y en la cotización en línea"
 
 #. module: sale_ux
 #: model:res.groups,name:sale_ux.group_reference_on_tree_and_main_form
