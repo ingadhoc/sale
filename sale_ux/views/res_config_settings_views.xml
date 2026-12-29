@@ -28,7 +28,7 @@
                     <field name="move_note"/>
                 </setting>
                 <setting id="show_product_image_on_report"
-                         help="Show Product Image on quotation report">
+                         help="Show Product Image on the quotation report and the online quotation">
                     <field name="show_product_image_on_report"/>
                     <div class="content-group" invisible="not show_product_image_on_report">
                         <div class="row mt16">
