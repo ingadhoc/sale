@@ -15,7 +15,9 @@ class SaleOrder(models.Model):
 
         # discount1 is what super()'s compute gives: the pricelist discount, plus
         # whatever else sits below it (a pack component discount, for instance).
-        self.order_line.invalidate_recordset(["discount1"])
+        # Only saved lines: in the form a new line would read the stale value of its
+        # origin back instead of the one super() just computed.
+        self.order_line.filtered("id").invalidate_recordset(["discount1"])
         for line in self.order_line:
             d2, d3 = saved[line.id]
             line.write({"discount1": line.discount1, "discount2": d2, "discount3": d3})
