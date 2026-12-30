@@ -203,6 +203,19 @@ class SaleOrder(models.Model):
         filtered_invoices.mapped("invoice_line_ids").mapped(lambda line: line.write({"quantity": abs(line.quantity)}))
         return invoices
 
+    def _generate_downpayment_invoices(self):
+        """Skip orders already invoiced: a late online payment must not bill them again.
+
+        Orders with a draft invoice are not skipped: the payment would post that draft.
+        """
+        already_invoiced = self.filtered(
+            lambda order: (
+                order.invoice_status in ("invoiced", "upselling")
+                and set(order.invoice_ids.mapped("state")) - {"cancel"} == {"posted"}
+            )
+        )
+        return super(SaleOrder, self - already_invoiced)._generate_downpayment_invoices()
+
     def _get_invoiceable_lines(self, final=False):
         """Remove if user allow to remove all notes for invoiceable lines"""
         dont_send_notes_to_invoices = (
