@@ -2,10 +2,13 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+import base64
+import io
 import re
 
 from odoo import Command
 from odoo.tests import HttpCase, TransactionCase, tagged
+from PIL import Image
 
 # 1x1 png
 IMAGE = b"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -47,11 +50,11 @@ class TestReportProductImage(TransactionCase):
 class TestPortalProductImage(HttpCase):
     def setUp(self):
         super().setUp()
-        product = self.env["product.product"].create({"name": "Portal image", "image_1920": IMAGE})
+        self.product = self.env["product.product"].create({"name": "Portal image", "image_1920": IMAGE})
         self.order = self.env["sale.order"].create(
             {
                 "partner_id": self.env["res.partner"].create({"name": "Portal image customer"}).id,
-                "order_line": [Command.create({"product_id": product.id, "product_uom_qty": 1})],
+                "order_line": [Command.create({"product_id": self.product.id, "product_uom_qty": 1})],
             }
         )
         self.order.action_quotation_sent()
@@ -72,3 +75,17 @@ class TestPortalProductImage(HttpCase):
 
         params.set_param("sale_ux.show_product_image_on_report", False)
         self.assertNotIn("data:image", self._get_portal_product_cell())
+
+    def test_online_quotation_shows_the_variant_image(self):
+        self.env["ir.config_parameter"].sudo().set_param("sale_ux.show_product_image_on_report", "True")
+        stream = io.BytesIO()
+        Image.new("RGB", (1, 1), "red").save(stream, format="PNG")
+        self.product.image_variant_1920 = base64.b64encode(stream.getvalue())
+        template_image = self.product.product_tmpl_id.image_128.decode()
+        variant_image = self.product.image_variant_128.decode()
+        self.assertNotEqual(variant_image, template_image)
+
+        cell = self._get_portal_product_cell()
+
+        self.assertIn(variant_image, cell)
+        self.assertNotIn(template_image, cell)
