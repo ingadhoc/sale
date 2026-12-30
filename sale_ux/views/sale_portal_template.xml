@@ -15,6 +15,16 @@
                 </span>
             </t>
         </xpath>
+        <!-- Odoo 20 shows the product image natively; we only apply the size of the setting -->
+        <div name="sol_table" position="before">
+            <t t-set="product_image_size" t-value="sale_order.env['ir.config_parameter'].sudo().get_str('sale_ux.product_image_size') or '128_50'"/>
+            <t t-set="display_size" t-value="int(product_image_size.split('_')[1])"/>
+            <t t-set="image_field" t-value="'image_256' if display_size &gt; 100 else 'image_128'"/>
+        </div>
+        <xpath expr="//td[@name='td_product_name']//img[hasclass('o_sale_portal_product_image')]" position="attributes">
+            <attribute name="t-att-src">image_data_uri(line.product_id[image_field])</attribute>
+            <attribute name="t-attf-style">width: auto; height: auto; max-width: {{display_size}}px; max-height: {{display_size}}px;</attribute>
+        </xpath>
         <!-- Lines sold in another unit (e.g. a packaging) shown in the product unit. Only lines the
              customer cannot edit, and by descendant: sale_management wraps quote_qty in a t-else -->
         <td name="td_product_quantity" position="before">
