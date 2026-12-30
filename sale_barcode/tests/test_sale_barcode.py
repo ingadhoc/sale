@@ -2,7 +2,7 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import Form, TransactionCase, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -40,12 +40,21 @@ class TestSaleBarcode(TransactionCase):
     def _new_order(self):
         return self.env["sale.order"].new({"partner_id": self.partner.id})
 
-    def _scan(self, *barcodes, order=None):
-        """Return the order lines resulting from scanning barcodes on a new order."""
-        order = order or self._new_order()
+    def _new_form(self):
+        order_form = Form(self.env["sale.order"])
+        order_form.partner_id = self.partner
+        return order_form
+
+    def _scan(self, *barcodes, order_form=None):
+        """Return the order lines resulting from scanning barcodes on a new order.
+
+        The scan goes through the form field the widget writes to, which is the
+        path a real scan takes, and not through on_barcode_scanned directly.
+        """
+        order_form = order_form or self._new_form()
         for barcode in barcodes:
-            order.on_barcode_scanned(barcode)
-        return order.order_line
+            order_form._barcode_scanned = barcode
+        return order_form.save().order_line
 
     def test_scan_product(self):
         lines = self._scan(*["PRODUCT_BARCODE"] * 15)
@@ -74,11 +83,12 @@ class TestSaleBarcode(TransactionCase):
         self.assertEqual(lines.product_uom_id, self.packaging_uom)
 
     def test_scan_product_on_line_with_packaging_set_manually(self):
-        order = self._new_order()
-        line = self._scan("PRODUCT_BARCODE", order=order)
-        line.product_uom_id = self.packaging_uom
-        line.product_uom_qty = 1.0
-        lines = self._scan("PRODUCT_BARCODE", order=order)
+        order_form = self._new_form()
+        order_form._barcode_scanned = "PRODUCT_BARCODE"
+        with order_form.order_line.edit(0) as line:
+            line.product_uom_id = self.packaging_uom
+            line.product_uom_qty = 1.0
+        lines = self._scan("PRODUCT_BARCODE", order_form=order_form)
         self.assertEqual(lines.product_uom_qty, 2.0)
         self.assertEqual(lines.product_uom_id, self.packaging_uom)
 
@@ -92,6 +102,19 @@ class TestSaleBarcode(TransactionCase):
 
     def test_scan_unknown_barcode(self):
         order = self._new_order()
-        result = order.on_barcode_scanned("UNKNOWN_BARCODE")
+        order._barcode_scanned = "UNKNOWN_BARCODE"
+        result = order._onchange_barcode_scanned()
         self.assertIn("warning", result)
         self.assertFalse(order.order_line)
+
+    def test_scanned_barcode_is_cleared(self):
+        """The field is emptied so that scanning the same barcode twice runs twice."""
+        order = self._new_order()
+        order._barcode_scanned = "PRODUCT_BARCODE"
+        order._onchange_barcode_scanned()
+        self.assertFalse(order._barcode_scanned)
+
+    def test_scanned_command_is_ignored(self):
+        """Commands are handled in the frontend and must not reach the lines."""
+        lines = self._scan("OCDSAVE", "OBTvalidate")
+        self.assertFalse(lines)
