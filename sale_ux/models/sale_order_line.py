@@ -482,6 +482,37 @@ class SaleOrderLine(models.Model):
         )
         return vals
 
+    def _print_only_description(self):
+        """Whether the document being printed shows only the description of this line.
+
+        The flag travels in the context, put there by `_get_order_lines_to_report`.
+        """
+        return self.env.context.get("print_only_description", False) and not self._is_rental_line()
+
+    def _is_rental_line(self):
+        """Rental lines stay out of the setting.
+
+        Odoo writes the rented period in their description ("1 Week"), so printing only the
+        description would hide what the customer is renting. An order can mix rental lines
+        with ordinary ones, so this is decided line by line. `is_rental` comes from
+        `sale_renting`, which this module does not depend on.
+        """
+        if "is_rental" not in self._fields:
+            return False
+        return any(self.mapped("is_rental"))
+
+    # The depends of the core compute are repeated here: Odoo reads them from the
+    # method of the final class, so the override has to carry them again
+    @api.depends_context("print_only_description")
+    @api.depends("product_id", "name", "order_id.partner_id")
+    def _compute_label(self):
+        super()._compute_label()
+        if not self.env.context.get("print_only_description"):
+            return
+        for line in self:
+            if line.product_id and line.name and line._print_only_description():
+                line.label = line.name
+
     def _get_report_product_uom_values(self):
         """Quantity and unit price in the product UoM for customer documents.
 

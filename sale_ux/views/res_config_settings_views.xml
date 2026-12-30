@@ -51,6 +51,10 @@
                 <setting id="group_delivery_date" help="Shows the delivery date field in the budget report and in the online budget." title="Shows the delivery date field in the budget report and in the online budget.">
                     <field name="group_delivery_date"/>
                 </setting>
+                <setting id="print_only_description"
+                         help="On the quotation, the order and the invoice (printed and online), lines with a product print only the description written on the line. Rental lines are left out.">
+                    <field name="print_only_description"/>
+                </setting>
                 <setting id="report_in_product_uom"
                          help="Show quantity and unit price of lines sold in another unit (e.g. a packaging) in the product unit: on the quotation PDF, on the online quotation, and on the invoices of those lines.">
                     <field name="report_in_product_uom"/>

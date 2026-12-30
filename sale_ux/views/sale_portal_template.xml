@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="sale_order_portal_content" inherit_id="sale.sale_order_portal_content">
+        <!-- With the setting on, the whole description goes as the title of the line: the
+             portal splits the first line of `label` as the product name and shows the rest
+             as a secondary detail -->
+        <xpath expr="//t[@t-set='label_parts']" position="attributes">
+            <attribute name="t-value">[line.label or ''] if line._print_only_description() else (line.label or '').split('\n', 1)</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='label_parts_m']" position="attributes">
+            <attribute name="t-value">[line.label or ''] if line._print_only_description() else (line.label or '').split('\n', 1)</attribute>
+        </xpath>
+        <!-- Without this the small screen would cut a description that starts with "[" up to its "]" -->
+        <xpath expr="//t[@t-set='name_title_m']" position="attributes">
+            <attribute name="t-value">label_parts_m[0][label_parts_m[0].find(']') + 2:] if label_parts_m[0].startswith('[') and not line._print_only_description() else label_parts_m[0]</attribute>
+        </xpath>
         <!-- Odoo 20 removed the sale_info section: the payment term name goes before its note -->
         <xpath expr="//div[@id='payment_terms']/div[@t-if='sale_order.payment_term_id']/span" position="before">
             <span t-field="sale_order.payment_term_id"/>
@@ -91,6 +104,17 @@
         <xpath expr="//tr[@name='tr_note']/td[@name='td_note_line_no']/t[@t-set='line_counter']" position="replace"/>
         <xpath expr="//tr[@name='tr_section_group']/td[@name='td_section_group_line_no']/span" position="replace"/>
         <xpath expr="//tr[@name='tr_section_group']/td[@name='td_section_group_line_no']/t[@t-set='line_counter']" position="replace"/>
+    </template>
+
+    <!-- The title of the line, after everybody else: `website_sale` replaces this span by the
+         product name, so the setting has to win over whatever is there at the end -->
+    <template id="sale_order_portal_content_line_title" inherit_id="sale.sale_order_portal_content" priority="30">
+        <xpath expr="//span[@name='span_product_name']" position="attributes">
+            <attribute name="t-if">not line._print_only_description()</attribute>
+        </xpath>
+        <xpath expr="//span[@name='span_product_name']" position="after">
+            <span name="span_product_name" t-if="line._print_only_description()" t-out="line.label"/>
+        </xpath>
     </template>
 
     <!-- The monetary widget rounds to the currency decimals, so the symbol goes around a float -->

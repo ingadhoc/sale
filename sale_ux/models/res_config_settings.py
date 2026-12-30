@@ -75,6 +75,15 @@ class ResConfigSettings(models.TransientModel):
         "delivery address on a sales order.",
     )
 
+    print_only_description = fields.Boolean(
+        string="Print only the description on documents",
+        config_parameter="sale_ux.print_only_description",
+        help="On the quotation, the order and the invoice (printed and online), lines with a product "
+        "print only the description written on the line. Lines without a description keep printing "
+        "the product name, and rental lines are left out. The description can be the one written by "
+        "the salesperson or the one the product carries. What the line stores does not change.",
+    )
+
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
         get_bool = self.env["ir.config_parameter"].sudo().get_bool
