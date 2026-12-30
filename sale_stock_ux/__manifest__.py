@@ -36,6 +36,7 @@
     ],
     "data": [
         "security/ir.access.csv",
+        "security/sale_stock_ux_security.xml",
         "views/sale_order_views.xml",
         "views/sale_order_line_views.xml",
         "views/stock_move_views.xml",
@@ -52,6 +53,7 @@
     },
     "demo": [],
     "test": [],
+    "uninstall_hook": "uninstall_hook",
     "installable": True,
     "auto_install": ["sale_stock", "sale_ux", "stock_ux", "web"],
     "application": False,

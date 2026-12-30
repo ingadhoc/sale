@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- A sale order can be delivered from a warehouse of another company since Odoo 20
+         (sale_stock dropped check_company on warehouse_id). The delivery then belongs to
+         the warehouse company, but its sale_id points to an order the warehouse user
+         cannot read, so the transfer form does not even open.
+
+         The multi-company accesses of sale are restrictions (no group) and combine with
+         AND, so adding a permissive one is not enough: read has to be taken out of them
+         and handled by the ones below. Create, update and delete keep the strict domain. -->
+
+    <record id="sale.sale_order_comp_rule" model="ir.access">
+        <field name="operation">cud</field>
+    </record>
+
+    <record id="sale.sale_order_line_comp_rule" model="ir.access">
+        <field name="operation">cud</field>
+    </record>
+
+    <record id="sale_order_comp_read_rule" model="ir.access">
+        <field name="name">Sales Order multi-company: read (delivering warehouse aware)</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="operation">r</field>
+        <field name="domain">['|', ('company_id', 'in', company_ids), ('warehouse_id.company_id', 'in', company_ids)]</field>
+    </record>
+
+    <record id="sale_order_line_comp_read_rule" model="ir.access">
+        <field name="name">Sales Order Line multi-company: read (delivering warehouse aware)</field>
+        <field name="model_id" ref="sale.model_sale_order_line"/>
+        <field name="operation">r</field>
+        <field name="domain">[('order_id', 'access', 'read')]</field>
+    </record>
+
+</odoo>
