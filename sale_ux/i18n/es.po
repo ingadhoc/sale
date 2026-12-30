@@ -61,7 +61,7 @@ msgid ""
 "#. Add the field \"Internal Notes\" in the sales order form and the setting to allow propagating the \"Internal Notes / terms & conditions\" to invoices.\n"
 "#. Do not use fiscal positions on prices. By default, when using fiscal position and taxes included on the price on sale orders, the price used on the sale line will be the price without the tax being replaced. We added the possibility to take that functionality, or not, with the setting \"deduct price-included taxes\" in fiscal positions. There are some issues where this is already discussed in odoo standard. For eg. https://github.com/odoo/odoo/issues/66875\n"
 "#. Keeps the \"Update Prices\" button on the sale order, visible to all users, and logs in the chatter that the prices were recomputed. Odoo 20 recomputes prices only when the pricelist changes, and here prices change daily with the exchange rate.\n"
-"#. Add a setting to choose the size (50, 100 or 150 px) of the product image shown on the quotation report. The image itself is shown with the Odoo company setting \"Display Product Images\".\n"
+"#. Add a setting to choose the size (50, 100 or 150 px) of the product image shown on the quotation report and the online quotation. The image itself is shown with the Odoo company setting \"Display Product Images\".\n"
 "#. Add a setting for automatic cancellation of quotations\n"
 "#. Modifying the discount and changing the price list of a blocked sales order is prevented. This error occurs when working in the same form view in more than one tab at the same time. Adding lines to a blocked sales order is not prevented.\n"
 "#. Add setting to automatically select all available documents from PDF Quote Builder.\n"
@@ -496,8 +496,8 @@ msgstr "Id"
 
 #. module: sale_ux
 #: model:ir.model.fields,field_description:sale_ux.field_res_config_settings__product_image_size
-msgid "Image Size on Report"
-msgstr "Tamaño de imagen en el reporte"
+msgid "Image Size"
+msgstr "Tamaño de imagen"
 
 #. module: sale_ux
 #. odoo-python
