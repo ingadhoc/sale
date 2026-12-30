@@ -8,6 +8,7 @@ from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import new_test_user, tagged
 from odoo.tools import file_path
+from odoo.tools.image import image_data_uri
 from PIL import Image
 
 from .common import SaleUxCommon
@@ -271,7 +272,7 @@ class TestReadmeFeatures(SaleUxCommon):
 
         self.assertEqual(order.invoice_ids.amount_total, 50.0)
 
-    def test_online_quotation_shows_the_product_image_only_with_the_company_setting(self):
+    def test_online_quotation_shows_the_product_image_with_the_chosen_size(self):
         image = io.BytesIO()
         Image.new("RGB", (300, 300), (30, 30, 200)).save(image, format="JPEG")
         self.product.write({"image_1920": base64.b64encode(image.getvalue()).decode()})
@@ -292,11 +293,19 @@ class TestReadmeFeatures(SaleUxCommon):
                 )
             )
 
-        # the online quotation uses the native image (image_128), the size selector only applies to the PDF
         self.env.company.display_product_images_on_so = False
         self.assertNotIn("o_sale_portal_product_image", render())
         self.env.company.display_product_images_on_so = True
-        self.assertIn("o_sale_portal_product_image", render())
+        for size, pixels, field in (
+            ("128_50", 50, "image_128"),
+            ("256_100", 100, "image_128"),
+            ("512_150", 150, "image_256"),
+        ):
+            self.IrConfig.set_str("sale_ux.product_image_size", size)
+            image_tag = re.search(r"<img[^>]*o_sale_portal_product_image[^>]*>", render())
+            self.assertTrue(image_tag, size)
+            self.assertIn("max-width: %spx" % pixels, image_tag.group(0), size)
+            self.assertIn(image_data_uri(self.product[field]), image_tag.group(0), size)
 
     def test_product_prices_tab_lists_pricelists_without_rules_for_the_product(self):
         self.env["product.pricelist"].create({"name": "Sale UX pricelist without rules", "show_products": True})
