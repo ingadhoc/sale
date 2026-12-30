@@ -237,38 +237,38 @@ class SaleOrder(models.Model):
         names = [", ".join(AccountTax.browse(sorted(key)).mapped("name")) or untaxed for key in keys]
         return ", ".join(sorted(names))
 
-    def _gathering_known_rates(self, ignore_lines=None):
-        """The rates each order in `self` already holds, `ignore_lines` left out.
-
-        Taken before a change, it is what `_check_gathering_single_tax` compares against.
-        """
-        ignored = ignore_lines or self.env["sale.order.line"]
-        return {
-            order: order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment) - ignored)
-            for order in self
-        }
-
-    def _check_gathering_single_tax(self, known_rates=None):
-        """A gathering order holds a single set of taxes.
+    def _check_gathering_single_tax(self, changed_lines=None):
+        """A gathering order holds a single set of taxes, and once paid, the down payment's.
 
         The canje deducts the down payment with an invoice line that carries its own taxes, so
         it can only match what was withdrawn under the same ones: a withdrawal of another rate
-        is matched against nothing, deducted as 0 and charged again. Checked as lines are
-        created and whenever one changes rate, instead of with a constraint, so the orders
-        already saved with mixed rates still open and still write.
+        is matched against nothing, deducted as 0 and charged again.
 
-        `known_rates` is what the order held before the change, from `_gathering_known_rates`.
-        With it, an order already saved with mixed rates keeps loading and editing the rates it
-        already had, and only a rate it did not have is rejected: those orders are the ones the
-        check exists to protect, and locking them out leaves the customer unable to withdraw
-        what the gathering already paid for. Without it the order has to come out single-rated,
-        which is what a brand new one and a confirmation are held to.
+        `changed_lines` are the lines the operation creates or retaxes. Once the gathering has
+        its down payment, they are the only ones looked at, and what they have to match is the
+        rate of that down payment rather than the rates the order carries: the order may have
+        been saved mixed before this check, and holding what comes in to what is already there
+        would let a second line of the uncovered rate in, which the canje then stops, taking
+        the rest of the order down with it. Looking only at what comes in is also what leaves
+        those orders usable: the lines they already carry stay as they are, and the rate the
+        gathering paid for still loads and still withdraws.
+
+        Before the down payment there is nothing to match against, so the whole order has to
+        come out single rated, which is also what a brand new order and a confirmation are
+        held to.
 
         What counts is the rate alone, here and in the canje: perceptions are ignored.
         """
         for order in self.filtered("is_gathering"):
-            keys = order._gathering_rate_keys(order.order_line.filtered(lambda line: not line.is_downpayment))
-            if len(keys) > 1 and (known_rates is None or keys - known_rates.get(order, set())):
+            lines = order.order_line.filtered(lambda line: not line.is_downpayment)
+            downpayment_keys = order._gathering_rate_keys(order.order_line.filtered("is_downpayment"))
+            if downpayment_keys and changed_lines is not None:
+                uncovered = order._gathering_rate_keys(lines & changed_lines) - downpayment_keys
+                if uncovered:
+                    raise order._gathering_withdrawal_error(downpayment_keys, uncovered)
+                continue
+            keys = order._gathering_rate_keys(lines)
+            if len(keys) > 1:
                 raise ValidationError(
                     _(
                         "A gathering order holds one tax rate only, and %(order)s mixes %(taxes)s.\n\n"
@@ -280,13 +280,32 @@ class SaleOrder(models.Model):
                     )
                 )
 
+    def _gathering_withdrawal_error(self, downpayment_keys, uncovered):
+        """A withdrawal the down payment cannot pay for.
+
+        Raised where the line is loaded, and for the lines loaded before that check existed,
+        where the canje is invoiced.
+        """
+        self.ensure_one()
+        return ValidationError(
+            _(
+                "The gathering of %(order)s was invoiced with %(downpayment)s and you are withdrawing"
+                " %(withdrawn)s, which it cannot pay for.\n\n"
+                "The deduction would come out at 0 and the goods would be charged a second time."
+                " Withdraw the products taxed like the gathering, or have the order corrected"
+                " before invoicing.",
+                order=self.name,
+                downpayment=self._gathering_tax_names(downpayment_keys),
+                withdrawn=self._gathering_tax_names(uncovered),
+            )
+        )
+
     def _check_gathering_withdrawal_taxes(self):
         """What is being withdrawn has to be taxed like the down payment that pays for it.
 
-        `_check_gathering_single_tax` only guards the orders written from now on; the ones
-        already saved with mixed rates reach this point, and this is where the mismatch turns
-        into money: the deduction comes out at 0 and the customer pays again for goods the
-        gathering already covered.
+        `_check_gathering_single_tax` stops this at the line, so what reaches here is what was
+        loaded before that check existed, and this is where the mismatch turns into money: the
+        deduction comes out at 0 and the customer pays again for goods the gathering covered.
         """
         for order in self.filtered("is_gathering"):
             downpayment_keys = order._gathering_rate_keys(order.order_line.filtered("is_downpayment"))
@@ -295,18 +314,7 @@ class SaleOrder(models.Model):
             withdrawn = order.order_line.filtered(lambda line: not line.is_downpayment and line.qty_to_invoice)
             uncovered = order._gathering_rate_keys(withdrawn) - downpayment_keys
             if uncovered:
-                raise ValidationError(
-                    _(
-                        "The gathering of %(order)s was invoiced with %(downpayment)s and you are withdrawing"
-                        " %(withdrawn)s, which it cannot pay for.\n\n"
-                        "The deduction would come out at 0 and the goods would be charged a second time."
-                        " Withdraw the products taxed like the gathering, or have the order corrected"
-                        " before invoicing.",
-                        order=order.name,
-                        downpayment=order._gathering_tax_names(downpayment_keys),
-                        withdrawn=order._gathering_tax_names(uncovered),
-                    )
-                )
+                raise order._gathering_withdrawal_error(downpayment_keys, uncovered)
 
     @api.model_create_multi
     def create(self, vals_list):
