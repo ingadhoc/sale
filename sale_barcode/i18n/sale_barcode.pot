@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-08 19:21+0000\n"
-"PO-Revision-Date: 2026-10-08 19:21+0000\n"
+"POT-Creation-Date: 2026-12-30 18:34+0000\n"
+"PO-Revision-Date: 2026-12-30 18:34+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -76,15 +76,6 @@ msgid ""
 "Known limitations\n"
 "=================\n"
 "\n"
-"Scanning products is not available in 20.0\n"
-"------------------------------------------\n"
-"\n"
-"Odoo 20.0 removed the barcode events mixin that this module used to receive\n"
-"the scans on a sale order, so scanning a product or a packaging does not add it\n"
-"to the order lines, and no warning is shown. The barcode commands to confirm or\n"
-"cancel an order keep working. The scan has to be reimplemented for 20.0, and the\n"
-"behaviour described in the rest of this file applies once it is.\n"
-"\n"
 "Scanning a unit on a line sold by packaging adds a whole packaging\n"
 "------------------------------------------------------------------\n"
 "\n"
@@ -148,6 +139,11 @@ msgstr ""
 #. module: sale_barcode
 #: model_terms:ir.ui.view,arch_db:sale_barcode.res_config_settings_view_form
 msgid "Barcode Operations"
+msgstr ""
+
+#. module: sale_barcode
+#: model:ir.model.fields,field_description:sale_barcode.field_sale_order___barcode_scanned
+msgid "Barcode Scanned"
 msgstr ""
 
 #. module: sale_barcode

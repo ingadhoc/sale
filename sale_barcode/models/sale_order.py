@@ -2,14 +2,23 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
-from odoo import _, models
+from odoo import _, api, fields, models
 
 
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
-    # barcodes.barcode_events_mixin does not exist in 20.0: nothing calls this
-    # method until scanning is reimplemented in the frontend.
+    # 20.0 removed barcodes.barcode_events_mixin, so the field and its onchange
+    # live here. The sale_barcode_handler widget fills it on every scan.
+    _barcode_scanned = fields.Char("Barcode Scanned", store=False)
+
+    @api.onchange("_barcode_scanned")
+    def _onchange_barcode_scanned(self):
+        barcode = self._barcode_scanned
+        if barcode:
+            self._barcode_scanned = ""
+            return self.on_barcode_scanned(barcode)
+
     def on_barcode_scanned(self, barcode):
         # Skip system commands (let barcode_handlers.js handle them)
         if barcode.startswith(("OCD", "OBT")):

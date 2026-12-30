@@ -19,7 +19,7 @@
 ##############################################################################
 {
     "name": "Sale Barcode",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "category": "Sales",
     "sequence": 14,
     "summary": "",
@@ -36,6 +36,11 @@
         "wizards/res_config_settings_view.xml",
     ],
     "demo": [],
+    "assets": {
+        "web.assets_backend": [
+            "sale_barcode/static/src/**/*",
+        ],
+    },
     "installable": True,
     "auto_install": False,
     "application": False,

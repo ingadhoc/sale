@@ -6,6 +6,9 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <form position="inside">
+                <field name="_barcode_scanned" widget="sale_barcode_handler"/>
+            </form>
             <xpath expr="//field[@name='order_line']/list" position="inside">
                 <field name="product_barcode" column_invisible="1"/>
             </xpath>
