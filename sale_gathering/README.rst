@@ -41,6 +41,12 @@ To use this module, you need to:
    against the lines taxed like it, so a withdrawal of another rate would be
    deducted as 0 and charged a second time: use one gathering order per rate.
 
+#. Once the down payment is invoiced, what you load has to be taxed like it.
+   An order saved with mixed rates before this check keeps loading and
+   withdrawing the rate the down payment covers; the lines it already carries
+   stay as they are, and its canje still stops where the deduction would come
+   out at 0.
+
 .. image:: https://odoo-community.org/website/image/ir.attachment/5784_f2813bd/datas
    :alt: Try me on Runbot
    :target: http://runbot.adhoc.com.ar/

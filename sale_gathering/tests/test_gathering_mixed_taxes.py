@@ -238,6 +238,69 @@ class TestGatheringMixedTaxes(TransactionCase):
         self.assertTrue(canje, "El retiro de la alicuota acopiada tiene que seguir facturando.")
         self.assertEqual(canje.amount_total, 0.0, "El canje de la alicuota acopiada cierra en cero.")
 
+    def _legacy_mixed_order(self):
+        """Un acopio de los que ya estaban guardados mezclados, con su anticipo cobrado al 21%."""
+        order, _downpayment = self._gathered_order([(self.product_21, 10.0, 1000.0), (self.product_21, 2.0, 500.0)])
+        vieja = order.order_line.filtered(lambda line: not line.is_downpayment)[1]
+        self._mezclar_sin_pasar_por_write(vieja, self.tax_105)
+        return order, vieja
+
+    def test_a_legacy_mixed_order_still_loads_the_gathered_rate(self):
+        # El PV 001-00044216 del ticket: quedo mezclado de antes y, con el bloqueo, dejo de
+        # aceptar cualquier producto, incluso de la alicuota del acopio. Ese saldo hay que
+        # poder entregarlo.
+        order, _vieja = self._legacy_mixed_order()
+        order.write(
+            {"order_line": [(0, 0, {"product_id": self.product_21.id, "product_uom_qty": 3.0, "price_unit": 1000.0})]}
+        )
+        self.assertEqual(
+            len(order.order_line.filtered(lambda line: line.product_id == self.product_21)),
+            3,
+            "Un acopio ya mezclado tiene que seguir cargando productos de la alicuota que acopio.",
+        )
+
+    def test_a_legacy_mixed_order_still_rejects_a_new_rate(self):
+        # Que ya este mezclado no lo vuelve tierra de nadie: una alicuota que no tenia se frena.
+        order, _vieja = self._legacy_mixed_order()
+        exento = self._create_product("Exento", self.env["account.tax"])
+        with self.assertRaises(ValidationError):
+            order.write(
+                {"order_line": [(0, 0, {"product_id": exento.id, "product_uom_qty": 1.0, "price_unit": 100.0})]}
+            )
+
+    def test_a_legacy_mixed_order_rejects_another_line_of_the_uncovered_rate(self):
+        # Lo que se compara es el IVA del anticipo, no lo que el pedido ya tiene: si se
+        # comparara contra el pedido, una segunda linea de la alicuota descolgada entraria,
+        # el canje la frenaria despues y con ella todo lo pendiente del pedido.
+        order, _vieja = self._legacy_mixed_order()
+        with self.assertRaises(ValidationError) as error:
+            order.write(
+                {
+                    "order_line": [
+                        (0, 0, {"product_id": self.product_105.id, "product_uom_qty": 2.0, "price_unit": 500.0})
+                    ]
+                }
+            )
+        self.assertIn("IVA 10,5", str(error.exception), "El mensaje tiene que nombrar la alicuota que no se cubre.")
+
+    def test_a_legacy_mixed_order_keeps_editing_the_gathered_rate(self):
+        # Corregir una linea de la alicuota del acopio sigue saliendo, aunque el pedido este
+        # mezclado: lo que se mira es la linea que se toca, no el resto del pedido.
+        order, _vieja = self._legacy_mixed_order()
+        otra_chapa = self._create_product("Otra chapa", self.tax_21)
+        linea = order.order_line.filtered(lambda line: line.product_id == self.product_21)[0]
+        linea.write({"product_id": otra_chapa.id})
+        self.assertEqual(linea.product_id, otra_chapa)
+        self.assertEqual(linea.tax_id, self.tax_21)
+
+    def test_a_paid_gathering_keeps_loading_what_the_down_payment_covers(self):
+        # El acopio sano: con el anticipo ya cobrado se sigue cargando su misma alicuota.
+        order, _downpayment = self._gathered_order([(self.product_21, 10.0, 1000.0)])
+        order.write(
+            {"order_line": [(0, 0, {"product_id": self.product_21.id, "product_uom_qty": 2.0, "price_unit": 1000.0})]}
+        )
+        self.assertEqual(len(order.order_line.filtered(lambda line: line.product_id == self.product_21)), 2)
+
     def test_order_already_mixed_cannot_invoice_the_canje(self):
         # Las ~30 ordenes ya guardadas con alicuotas mezcladas no pasan por el chequeo de
         # create, y el canje es donde la mezcla se convierte en plata.

@@ -24,7 +24,7 @@ class SaleOrderLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         lines = super().create(vals_list)
-        lines.order_id._check_gathering_single_tax()
+        lines.order_id._check_gathering_single_tax(changed_lines=lines)
         return lines
 
     def write(self, vals):
@@ -44,7 +44,7 @@ class SaleOrderLine(models.Model):
         res = super().write(vals)
         if "tax_id" in vals or "product_id" in vals:
             # saving every line at one rate and editing one afterwards walked around the check
-            self.order_id._check_gathering_single_tax()
+            self.order_id._check_gathering_single_tax(changed_lines=self)
         return res
 
     @api.constrains("discount")
